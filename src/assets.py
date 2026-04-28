@@ -1,0 +1,128 @@
+import random
+from enum import Enum
+from typing import Iterator
+
+
+class CardRank(Enum):
+    ACE = "A"
+    TWO = "2"
+    THREE = "3"
+    FOUR = "4"
+    FIVE = "5"
+    SIX = "6"
+    SEVEN = "7"
+    EIGHT = "8"
+    NINE = "9"
+    TEN = "10"
+    JACK = "J"
+    QUEEN = "Q"
+    KING = "K"
+
+
+class CardSuit(Enum):
+    CLUBS = "♣"
+    DIAMONDS = "♦"
+    HEARTS = "♥"
+    SPADES = "♠"
+
+
+class Card:
+    def __init__(self, suit: CardSuit, rank: CardRank) -> None:
+        self.rank = rank
+        self.suit = suit
+
+    def __str__(self) -> str:
+        return f"{self.rank.value}{self.suit.value}"
+
+    def __repr__(self) -> str:
+        return f"{self.rank.value}{self.suit.value}"
+
+    @staticmethod
+    def is_valid_rank(user_input: str) -> bool:
+        return user_input.strip().upper() in CardRank
+
+
+class Deck:
+    def __init__(self, custom_contents: list[Card] | None = None) -> None:
+        self.cards: list[Card] = []
+
+        if custom_contents:
+            self.cards = custom_contents.copy()
+        else:
+            for suit in CardSuit:
+                for rank in CardRank:
+                    self.cards.append(Card(suit, rank))
+
+    def shuffle(self) -> None:
+        random.shuffle(self.cards)
+
+    def draw(self) -> Card:
+        if len(self.cards) == 0:
+            raise ValueError("Deck is empty!")
+        return self.cards.pop()
+
+    def deal(self, count: int) -> list[Card]:
+        length = len(self.cards)
+        if length < count:
+            raise ValueError("Not enough cards in the deck!")
+        cards = self.cards[length - count :]
+        self.cards = self.cards[: length - count]
+        return cards
+
+    def __str__(self) -> str:
+        return " ".join(str(card) for card in self.cards)
+
+    def __len__(self) -> int:
+        return len(self.cards)
+
+
+class DiscardPile:
+    def __init__(self) -> None:
+        self.cards: list[Card] = []
+
+
+class Hand:
+    def __init__(self, cards: list[Card] | None = None) -> None:
+        self.cards = cards or []
+
+    def discard(self, card: Card, discard_pile: DiscardPile) -> None:
+        if card not in self.cards:
+            raise ValueError("This card is not in your hand!")
+        discard_pile.cards.append(card)
+        self.cards.remove(card)
+
+    def draw(self, deck: Deck) -> Card:
+        drawn_card = deck.draw()
+        self.cards.append(drawn_card)
+        return drawn_card
+
+    def deal(self, count: int, deck: Deck) -> None:
+        self.cards.extend(deck.deal(count))
+
+    def add(self, cards: list[Card]) -> None:
+        self.cards.extend(cards)
+
+    def get_cards_of_rank(self, rank: str, view_only: bool = False) -> list[Card]:
+        rank = rank.strip().upper()
+        if not Card.is_valid_rank(rank):
+            raise ValueError(f"Invalid card rank: {rank}")
+        matches = []
+        for card in self.cards:
+            if card.rank.value == rank:
+                matches.append(card)
+                if not view_only:
+                    self.cards.remove(card)
+        return matches
+
+    def sort(self) -> None:
+        rank_order = {rank: index for index, rank in enumerate(CardRank)}
+        self.cards.sort(key=lambda card: rank_order[card.rank])
+
+    def __str__(self) -> str:
+        return " ".join(str(card) for card in self.cards)
+
+    def __len__(self) -> int:
+        return len(self.cards)
+
+    def __iter__(self) -> Iterator[Card]:
+        return iter(self.cards)
