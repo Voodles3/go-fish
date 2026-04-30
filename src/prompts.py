@@ -45,8 +45,7 @@ You:
 
 DRAW_CARD_MSG = "{name} drew {article} {card}"
 
-PLAYER_DREW_REQUESTED_CARD_MSG = """You drew the rank you asked for!
-You get to go again."""
+PLAYER_DREW_REQUESTED_CARD_MSG = """You drew the rank you asked for!"""
 
 CONFIRMATION_MSG = "Are you sure? (y/n) "
 

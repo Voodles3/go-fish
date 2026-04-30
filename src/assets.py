@@ -44,6 +44,10 @@ class Card:
     def is_valid_rank(rank: str) -> bool:
         return rank.strip().upper() in CardRank
 
+    @staticmethod
+    def get_card_article_based_on_rank(rank: CardRank) -> str:
+        return "an" if rank.value in ["8", "A"] else "a"
+
 
 class Deck:
     def __init__(self, custom_contents: list[Card] | None = None) -> None:
@@ -60,6 +64,10 @@ class Deck:
         random.shuffle(self.cards)
 
     def draw(self) -> Card:
+        """Remove and return the top card from the Deck
+        Returns:
+            Card: The drawn card
+        """
         if len(self.cards) == 0:
             raise ValueError("Deck is empty!")
         return self.cards.pop()
@@ -104,6 +112,10 @@ class Hand:
         self.book_pile.add_book(book)
 
     def draw(self, deck: Deck) -> Card:
+        """Remove the top card from the Deck and add it to the Hand
+        Returns:
+            Card: The drawn card
+        """
         drawn_card = deck.draw()
         self.cards.append(drawn_card)
         return drawn_card
@@ -129,7 +141,7 @@ class Hand:
 
         return matches
 
-    def see_books(self) -> list[Book]:
+    def see_books_in_hand(self) -> list[Book]:
         # Mypy sees that when I append the tuple to out it could be wrong length for a Book
         # However, it's impossible for the tuple length to be anything but 4 due to the if statement
         # Constructing the tuple by referencing each index of the cards list would be messy

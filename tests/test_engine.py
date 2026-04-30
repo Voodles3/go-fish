@@ -125,7 +125,7 @@ def test_check_for_player_books_returns_false_when_none_exist(
 ) -> None:
     active_engine.player_hand = Hand([make_card("A"), make_card("2")])
 
-    assert active_engine.check_for_player_books() is False
+    assert active_engine.handle_player_book_in_hand() is False
     assert capsys.readouterr().out == ""
 
 
@@ -135,7 +135,7 @@ def test_check_for_player_books_moves_one_book_to_book_pile(
     book = make_book("8")
     active_engine.player_hand = Hand([*book, make_card("2")])
 
-    assert active_engine.check_for_player_books() is True
+    assert active_engine.handle_player_book_in_hand() is True
 
     assert [card.rank.value for card in active_engine.player_hand.cards] == ["2"]
     assert active_engine.player_hand.book_pile.books == [book]
@@ -151,7 +151,7 @@ def test_check_for_player_books_after_draw_mentions_drawn_card(
     drawn = book[-1]
     active_engine.player_hand = Hand([*book])
 
-    active_engine.check_for_player_books(after_draw=True, drawn_card=drawn)
+    active_engine.handle_player_book_in_hand(after_draw=True, drawn_card=drawn)
 
     assert f"Drawing the {drawn} gave you a book!" in capsys.readouterr().out
 

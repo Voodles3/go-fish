@@ -116,7 +116,7 @@ def test_see_books_finds_complete_rank_sets_without_mutating_hand() -> None:
     kicker = make_card("2")
     hand = Hand([*book, kicker])
 
-    assert hand.see_books() == [book]
+    assert hand.see_books_in_hand() == [book]
     assert hand.cards == [*book, kicker]
     assert len(hand.book_pile) == 0
 

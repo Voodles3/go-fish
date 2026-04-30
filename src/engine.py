@@ -62,7 +62,8 @@ class GameEngine:
 
     def player_turn(self) -> None:
         # print(PLAYER_TURN_MSG)
-        self.check_for_player_books()
+        self.handle_player_book_in_hand()
+        self.handle_player_hand_empty()
         self.display_status()
 
     def computer_turn(self) -> None:
@@ -78,7 +79,7 @@ class GameEngine:
         card_plural = "es" if norm_rank == "6" else "s"
 
         if not self.card_rank_owned(self.player_hand, rank):
-            article = "an" if norm_rank in ["8", "A"] else "a"
+            article = Card.get_card_article_based_on_rank(CardRank(norm_rank))
             msg = UNOWNED_RANK_MSG.format_map({
                 "num_cards": len(self.player_hand),
                 "cards": self.player_hand,
@@ -132,17 +133,23 @@ class GameEngine:
 
         if drawn.rank.value == norm_rank:
             print(PLAYER_DREW_REQUESTED_CARD_MSG)
-            self.check_for_player_books(after_draw=True, drawn_card=drawn)
-            self.player_turn()
-        else:
-            self.computer_turn()
 
-    def check_for_player_books(
+            # Player gets to go again unless their hand will be empty after making a book
+            if not self.player_has_book_in_hand() or len(self.player_hand) != 4:
+                print("You get to go again.")
+
+            self.handle_player_book_in_hand(after_draw=True, drawn_card=drawn)
+            if not self.handle_player_hand_empty():
+                return self.player_turn()
+
+        self.computer_turn()
+
+    def handle_player_book_in_hand(
         self, *, after_draw: bool = False, drawn_card: Card | None = None
-    ) -> bool:
-        books = self.player_hand.see_books()
-        if len(books) == 0:
-            return False
+    ) -> None:
+        if not self.player_has_book_in_hand():
+            return
+        books = self.player_hand.see_books_in_hand()
 
         self.player_hand.make_book(books[0])
         num_books = len(self.player_hand.book_pile)
@@ -159,7 +166,35 @@ class GameEngine:
             "book_word": "book" if num_books == 1 else "books",
         })
         print(msg)
+
+    def player_has_book_in_hand(self) -> bool:
+        num_books = len(self.player_hand.see_books_in_hand())
+        if num_books > 1:
+            raise ValueError(
+                "Unreachable state: player should not have multiple books in their hand"
+            )
+        return len(self.player_hand.see_books_in_hand()) == 1
+
+    def handle_player_hand_empty(self) -> bool:
+        """Handles player hand being empty
+        Returns:
+            bool: True if player hand was empty, else False
+        """
+        if not self.player_hand_empty():
+            return False
+
+        drawn = self.player_hand.draw(self.deck)
+        article = Card.get_card_article_based_on_rank(drawn.rank)
+
+        print("Your hand is empty")
+        print("You draw a card")
+        print(
+            DRAW_CARD_MSG.format_map({"name": "You", "article": article, "card": drawn})
+        )
         return True
+
+    def player_hand_empty(self) -> bool:
+        return len(self.player_hand.cards) == 0
 
     def card_rank_owned(self, hand: Hand, rank: str) -> bool:
         norm_rank = rank.strip().upper()
@@ -172,7 +207,7 @@ class GameEngine:
 
     def draw_card(self, hand: Hand) -> Card:
         drawn = hand.draw(self.deck)
-        article = "an" if drawn.rank.value in ["8", "A"] else "a"
+        article = Card.get_card_article_based_on_rank(drawn.rank)
         print(
             DRAW_CARD_MSG.format_map({"card": drawn, "name": "You", "article": article})
         )
