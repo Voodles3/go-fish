@@ -12,3 +12,5 @@ dev = [
     "pyinstaller>=6.20.0",
     "ruff>=0.15.12",
 ]
+[tool.mypy]
+strict = true

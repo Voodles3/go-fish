@@ -4,7 +4,7 @@ from src.input import handle_user_input
 from src.prompts import WELCOME_MSG
 
 
-def main():
+def main() -> None:
     print(WELCOME_MSG)
     config = GameConfig()
     engine = GameEngine(config)
