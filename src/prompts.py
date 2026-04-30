@@ -14,7 +14,9 @@ STATUS_MSG = """- You have {num_player_cards} {player_card_word}: {player_hand}
 - You have {num_player_books} {player_book_word}
 
 - {computer_name} has {num_computer_cards} {computer_card_word}
-- {computer_name} has {num_computer_books} {computer_book_word}"""
+- {computer_name} has {num_computer_books} {computer_book_word}
+
+It's your turn."""
 
 
 NEW_GAME_MSG = """The cards have been shuffled!
@@ -35,14 +37,14 @@ GO_FISH_MSG = """{computer_name}:
 You:
   Aw man..."""
 
-DRAW_CARD_MSG = "{name} drew a {card}"
+DRAW_CARD_MSG = "{name} drew {article} {card}"
 
 CONFIRMATION_MSG = "Are you sure? (y/n) "
 
 INVALID_RANK_MSG = """Invalid card rank: '{rank}'
 The valid ranks are: a 2 3 4 5 6 7 8 9 10 j q k"""
 
-UNOWNED_RANK_MSG = """Error: you can't ask for a rank you don't have!
+UNOWNED_RANK_MSG = """You don't have {article} {card_name}!
 - You currently have {num_cards} cards: {cards}
 Tip: type 'status' to view the full turn status"""
 
@@ -60,7 +62,7 @@ Always available commands:
 Game commands (only available while in a game):
 - `ask <rank>`: ask opponent for a card of a specific rank
     e.g. `7`, `10`, `a`, `j`
-- `status`: display the status of the turn
+- `status`: display the status of the turn and see your cards
 - `sort`: sort your cards by rank from lowest to highest
 """
 

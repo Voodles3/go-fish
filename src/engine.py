@@ -93,18 +93,20 @@ class GameEngine:
             print(INVALID_RANK_MSG.format_map({"rank": rank}))
             return
 
+        norm_rank = rank.strip().upper()
+        card_name = CardRank(norm_rank).name.lower()
+        card_plural = "es" if norm_rank == "6" else "s"
+
         if not self.card_rank_owned(self.player_hand, rank):
+            article = "an" if norm_rank in ["8", "A"] else "a"
             msg = UNOWNED_RANK_MSG.format_map({
                 "num_cards": len(self.player_hand),
                 "cards": self.player_hand,
+                "article": article,
+                "card_name": card_name,
             })
             print(msg)
             return
-
-        norm_rank = rank.strip().upper()
-
-        card_name = CardRank(norm_rank).name.lower()
-        card_plural = "es" if norm_rank == "6" else "s"
 
         print(
             f"You:\n  Hey {self.config.computer_name}, got any {card_name}{card_plural}?"
@@ -165,7 +167,10 @@ class GameEngine:
 
     def draw_card(self, hand: Hand) -> Card:
         drawn = hand.draw(self.deck)
-        print(DRAW_CARD_MSG.format_map({"card": drawn, "name": "You"}))
+        article = "an" if drawn.rank.value in ["8", "A"] else "a"
+        print(
+            DRAW_CARD_MSG.format_map({"card": drawn, "name": "You", "article": article})
+        )
         return drawn
 
     def see_computer_hand(self) -> None:

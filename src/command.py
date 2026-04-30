@@ -142,7 +142,7 @@ COMMANDS: dict[str, Command] = {
         name="status",
         handler=handle_status,
         allowed_states={GameState.PLAYER_TURN},
-        description="Display the status of the turn",
+        description="Display the status of the turn and see your cards",
     ),
     "sort": Command(
         name="sort",
