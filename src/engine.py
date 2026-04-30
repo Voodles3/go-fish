@@ -1,17 +1,20 @@
 import random
-import sys
 from enum import Enum
 
-from src.assets import Card, CardRank, Deck, DiscardPile, Hand
+from src.assets import Card, CardRank, Deck, Hand
+from src.config import GameConfig
 from src.prompts import (
-    COMPUTER_NAME,
-    CURSOR,
-    HELP_MESSAGE,
-    NEW_GAME_MESSAGE,
-    NUM_CARDS,
+    COMPUTER_GIVES_CARDS_MSG,
+    DRAW_CARD_MSG,
+    GO_FISH_MSG,
+    INVALID_RANK_MSG,
+    NEW_GAME_MSG,
+    PLAYER_GOT_CARDS_MSG,
+    PLAYER_TURN_MSG,
     SEPARATOR,
-    TURN_MESSAGE,
-    WELCOME_MESSAGE,
+    STATUS_MSG,
+    UNOWNED_RANK_MSG,
+    WELCOME_MSG,
 )
 
 
@@ -21,119 +24,29 @@ class GameState(Enum):
     GAME_OVER = 2
 
 
-inactive_commands = ["new", "exit", "restart", "help"]
-turn_commands = ["new", "exit", "restart", "help", "ask", "status", "see", "sort"]
-
-
-def restart(engine: "GameEngine") -> None:
-    engine.reset(GameState.INACTIVE)
-    print(WELCOME_MESSAGE)
-    handle_user_input(engine)
-
-
-def start_new_game(engine: "GameEngine") -> None:
-    engine.start_game()
-
-
-def handle_user_input(engine: "GameEngine") -> None:
-    if engine.game_state == GameState.PLAYER_TURN:
-        commands = turn_commands
-    else:
-        commands = inactive_commands
-
-    user_input = input(CURSOR).strip().lower()
-    if not user_input:
-        return handle_user_input(engine)
-
-    parts = user_input.split()
-    command = parts[0]
-    args = parts[1:] if len(parts) > 1 else None
-
-    if command not in commands:
-        print(
-            f"Invalid command: '{user_input.split()[0]}'\nType 'help' to view available commands\n"
-        )
-        return handle_user_input(engine)
-    elif command != "ask" and args is not None:
-        str_args = " ".join(args)
-        print(
-            f"Invalid arguments for command `{command}`: {str_args}\nType 'help' to view available commands\n"
-        )
-        return handle_user_input(engine)
-
-    if command == "help":
-        print(HELP_MESSAGE)
-        handle_user_input(engine)
-
-    elif command == "exit":
-        if engine.game_state == GameState.PLAYER_TURN and not get_confirmation():
-            return handle_user_input(engine)
-        sys.exit(0)
-
-    elif command == "new":
-        if engine.game_state == GameState.PLAYER_TURN and not get_confirmation():
-            return handle_user_input(engine)
-        start_new_game(engine)
-
-    elif command == "restart":
-        if engine.game_state == GameState.PLAYER_TURN and not get_confirmation():
-            return handle_user_input(engine)
-        restart(engine)
-
-    elif command == "status":
-        engine.display_status()
-
-    elif command == "ask":
-        if args is None or len(args) > 1:
-            print(
-                "Error: `ask` command requires 1 argument\nType `help` to view usage\n"
-            )
-            return handle_user_input(engine)
-
-        engine.ask_for_card(args[0])
-
-    elif command == "sort":
-        engine.player_hand.sort()
-        print(f"Your cards have been sorted: {engine.player_hand}")
-        return handle_user_input(engine)
-
-    elif command == "see":  # DEV COMMAND
-        print(f"[DEV] Bot hand: {engine.computer_hand}")
-        return handle_user_input(engine)
-
-
-def get_confirmation() -> bool:
-    user_input = input("Are you sure? (y/n) ").strip().lower()
-    if user_input not in ["y", "n"]:
-        print("Operation canceled\n")
-        return False
-    return user_input == "y"
-
-
 class GameEngine:
-    def __init__(self) -> None:
+    def __init__(self, config: GameConfig) -> None:
         self.reset(GameState.INACTIVE)
+        self.config = config
 
     def reset(self, game_state: GameState) -> None:
         self.deck = Deck()
-        self.discard_pile = DiscardPile()
         self.player_hand = Hand()
         self.computer_hand = Hand()
-        self.player_books = 0
-        self.computer_books = 0
         self.game_state = game_state
 
     def start_game(self) -> None:
         self.reset(GameState.PLAYER_TURN)
         self.deck.shuffle()
-        self.player_hand.deal(NUM_CARDS, self.deck)
-        self.computer_hand.deal(NUM_CARDS, self.deck)
+        self.player_hand.deal(self.config.starting_cards, self.deck)
+        self.computer_hand.deal(self.config.starting_cards, self.deck)
 
         player_first = random.randrange(2) == 0
-        print(NEW_GAME_MESSAGE)
-        print(f"You and {COMPUTER_NAME} have been dealt {NUM_CARDS} cards each.")
-        print(f"{'You' if player_first else COMPUTER_NAME} will go first!")
-        print(SEPARATOR)
+        print(NEW_GAME_MSG)
+        print(
+            f"You and {self.config.computer_name} have been dealt {self.config.starting_cards} cards each."
+        )
+        print(f"{'You' if player_first else self.config.computer_name} will go first!")
 
         self.player_turn()
         # if player_first:
@@ -141,59 +54,147 @@ class GameEngine:
         # else:
         #     self.computer_turn()
 
-    def player_turn(self) -> None:
+    def restart(self) -> None:
+        self.reset(GameState.INACTIVE)
+        print(WELCOME_MSG)
 
-        print(TURN_MESSAGE)
+    def player_turn(self) -> None:
+        print(SEPARATOR)
+        print(PLAYER_TURN_MSG)
+        self.check_for_player_books()
         self.display_status()
-        handle_user_input(self)
 
     def computer_turn(self) -> None:
         pass
 
-    def ask_for_card(self, rank: str) -> None:
-        rank = rank.strip().upper()
+    def check_for_player_books(
+        self, *, after_draw: bool = False, drawn_card: Card | None = None
+    ) -> bool:
+        books = self.player_hand.see_books()
+        if len(books) == 0:
+            return False
+
+        self.player_hand.make_book(books[0])
+        num_books = len(self.player_hand.book_pile)
+
+        if after_draw:
+            print(f"Drawing the {drawn_card} gave you a book!")
+        else:
+            print("You have a book!")
+        print(f"- Your hand: {self.player_hand}")
+        print(f"- Your book is: {books[0]}")
+        print(
+            f"- You now have a total of {num_books} book{'' if num_books == 1 else 's'}!"
+        )
+        return True
+
+    def player_ask_for_card(self, rank: str) -> None:
         if not Card.is_valid_rank(rank):
-            print(f"Invalid card rank: '{rank}'")
-            return handle_user_input(self)
+            print(INVALID_RANK_MSG.format_map({"rank": rank}))
+            return
 
-        player_card_ranks = [card.rank.value for card in self.player_hand]
-        if rank not in player_card_ranks:
-            print("Error: you can't ask for a rank you don't have!")
-            print(
-                f"- You currently have {len(self.player_hand)} cards: {self.player_hand}"
-            )
-            print("Tip: type 'status' to view the full turn status")
-            return handle_user_input(self)
+        if not self.card_rank_owned(self.player_hand, rank):
+            msg = UNOWNED_RANK_MSG.format_map({
+                "num_cards": len(self.player_hand),
+                "cards": self.player_hand,
+            })
+            print(msg)
+            return
 
-        card_name = CardRank(rank).name.lower()
-        card_plural = "es" if rank == "6" else "s"
-        print(f"You:\n  Hey {COMPUTER_NAME}, got any {card_name}{card_plural}?")
+        norm_rank = rank.strip().upper()
+
+        card_name = CardRank(norm_rank).name.lower()
+        card_plural = "es" if norm_rank == "6" else "s"
+
+        print(
+            f"You:\n  Hey {self.config.computer_name}, got any {card_name}{card_plural}?"
+        )
 
         computer_card_ranks = [card.rank.value for card in self.computer_hand]
-        if rank in computer_card_ranks:
-            print(f"{COMPUTER_NAME}:\n  Yeah... Here you go.")
-            cards = self.computer_hand.get_cards_of_rank(rank)
-            self.player_hand.add(cards)
-            n = len(cards)
-            if n > 1:
-                card_plural = ""
-            print(
-                f"You got {n} {card_name}{card_plural} from {COMPUTER_NAME} and get to go again!"
-            )
-            print(SEPARATOR)
+
+        if norm_rank in computer_card_ranks:
+            self._computer_has_card(norm_rank, card_name)
+        else:
+            self._computer_does_not_have_card()
+
+    def _computer_has_card(self, norm_rank: str, card_name: str) -> None:
+        print(
+            COMPUTER_GIVES_CARDS_MSG.format_map({
+                "computer_name": self.config.computer_name
+            })
+        )
+
+        cards = self.computer_hand.get_cards_of_rank(norm_rank)
+        self.player_hand.add(cards)
+
+        n = len(cards)
+        card_plural = ""
+        if n > 1:
+            card_plural = "es" if norm_rank == "6" else "s"
+
+        print(
+            PLAYER_GOT_CARDS_MSG.format_map({
+                "n": n,
+                "card_name": card_name,
+                "card_plural": card_plural,
+                "computer_name": self.config.computer_name,
+            })
+        )
+
+        self.player_turn()
+
+    def _computer_does_not_have_card(self) -> None:
+        print(GO_FISH_MSG.format_map({"computer_name": self.config.computer_name}))
+
+        drawn = self.draw_card(self.player_hand)
+
+        if self.check_for_player_books(after_draw=True, drawn_card=drawn):
             self.player_turn()
         else:
-            print(f"{COMPUTER_NAME}:\n  Nope! Go fish!")
-            print("You:\n  Aw man...")
-            drawn = self.player_hand.draw(self.deck)
-            print(f"You drew a {drawn}")
             print(SEPARATOR)
             self.computer_turn()
 
+    def card_rank_owned(self, hand: Hand, rank: str) -> bool:
+        norm_rank = rank.strip().upper()
+        card_ranks = [card.rank.value for card in hand]
+        return norm_rank in card_ranks
+
+    def sort_hand(self) -> None:
+        self.player_hand.sort()
+        print(f"Your cards have been sorted: {self.player_hand}")
+
+    def draw_card(self, hand: Hand) -> Card:
+        drawn = hand.draw(self.deck)
+        print(DRAW_CARD_MSG.format_map({"card": drawn, "name": "You"}))
+        return drawn
+
+    def see_computer_hand(self) -> None:
+        print(f"[DEV] Bot hand: {self.computer_hand}")
+
+    def see_deck(self) -> None:
+        print(f"[DEV] Deck: {self.deck}")
+
     def display_status(self) -> None:
-        print(f"- You have {len(self.player_hand)} cards: {self.player_hand}")
-        print(f"- {COMPUTER_NAME} has {len(self.computer_hand)} cards")
-        print(f"\n- You have {self.player_books} books")
-        print(f"- {COMPUTER_NAME} has {self.computer_books} books")
-        print("\nIt's your turn.")
-        handle_user_input(self)
+        player_card_word = "card" if len(self.player_hand) == 1 else "cards"
+        player_book_word = "book" if len(self.player_hand.book_pile) == 1 else "books"
+
+        computer_card_word = "card" if len(self.computer_hand) == 1 else "cards"
+        computer_book_word = (
+            "book" if len(self.computer_hand.book_pile) == 1 else "books"
+        )
+
+        status_msg_format = {
+            "computer_name": self.config.computer_name,
+            "player_hand": self.player_hand,
+            "num_player_cards": len(self.player_hand),
+            "num_player_books": len(self.player_hand.book_pile),
+            "num_computer_cards": len(self.computer_hand),
+            "num_computer_books": len(self.computer_hand.book_pile),
+            "player_card_word": player_card_word,
+            "computer_card_word": computer_card_word,
+            "player_book_word": player_book_word,
+            "computer_book_word": computer_book_word,
+        }
+
+        print(SEPARATOR)
+        print(STATUS_MSG.format_map(status_msg_format))

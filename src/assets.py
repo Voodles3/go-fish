@@ -26,6 +26,9 @@ class CardSuit(Enum):
     SPADES = "♠"
 
 
+type Book = tuple[Card, Card, Card, Card]
+
+
 class Card:
     def __init__(self, suit: CardSuit, rank: CardRank) -> None:
         self.rank = rank
@@ -38,8 +41,8 @@ class Card:
         return f"{self.rank.value}{self.suit.value}"
 
     @staticmethod
-    def is_valid_rank(user_input: str) -> bool:
-        return user_input.strip().upper() in CardRank
+    def is_valid_rank(rank: str) -> bool:
+        return rank.strip().upper() in CardRank
 
 
 class Deck:
@@ -76,20 +79,29 @@ class Deck:
         return len(self.cards)
 
 
-class DiscardPile:
+class BookPile:
     def __init__(self) -> None:
-        self.cards: list[Card] = []
+        self.books: list[Book] = []
+
+    def add_book(self, book: Book) -> None:
+        self.books.append(book)
+
+    def __len__(self) -> int:
+        return len(self.books)
 
 
 class Hand:
     def __init__(self, cards: list[Card] | None = None) -> None:
         self.cards = cards or []
+        self.book_pile = BookPile()
 
-    def discard(self, card: Card, discard_pile: DiscardPile) -> None:
-        if card not in self.cards:
-            raise ValueError("This card is not in your hand!")
-        discard_pile.cards.append(card)
-        self.cards.remove(card)
+    def make_book(self, book: Book) -> None:
+        for card in book:
+            if card not in self.cards:
+                raise ValueError("This book has a card that is not in your hand!")
+            self.cards.remove(card)
+
+        self.book_pile.add_book(book)
 
     def draw(self, deck: Deck) -> Card:
         drawn_card = deck.draw()
@@ -113,6 +125,14 @@ class Hand:
                 if not view_only:
                     self.cards.remove(card)
         return matches
+
+    def see_books(self) -> list[Book]:
+        out = []
+        for rank in ["a", "2", "3", "4", "5", "6", "7", "8", "9", "10", "j", "q", "k"]:
+            cards = self.get_cards_of_rank(rank, view_only=True)
+            if len(cards) == 4:
+                out.append(tuple(cards))
+        return out
 
     def sort(self) -> None:
         rank_order = {rank: index for index, rank in enumerate(CardRank)}

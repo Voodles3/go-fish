@@ -1,4 +1,6 @@
-WELCOME_MESSAGE = """
+# --- GAME ---
+
+WELCOME_MSG = """
 Welcome to Go Fish!
 - To start a new game, type 'new'
 - For help with commands, type 'help'
@@ -7,33 +9,82 @@ Welcome to Go Fish!
 Enjoy!
 """
 
-HELP_MESSAGE = """
---- Here are the commands you can use. ---
+
+STATUS_MSG = """- You have {num_player_cards} {player_card_word}: {player_hand}
+- You have {num_player_books} {player_book_word}
+
+- {computer_name} has {num_computer_cards} {computer_card_word}
+- {computer_name} has {num_computer_books} {computer_book_word}"""
+
+
+NEW_GAME_MSG = """The cards have been shuffled!
+"""
+
+PLAYER_TURN_MSG = """You're up!
+"""
+
+COMPUTER_GIVES_CARDS_MSG = """{computer_name}:
+  Yeah... Here you go."""
+
+PLAYER_GOT_CARDS_MSG = (
+    "You got {n} {card_name}{card_plural} from {computer_name} and get to go again!"
+)
+
+GO_FISH_MSG = """{computer_name}:
+  Nope! Go fish!
+You:
+  Aw man..."""
+
+DRAW_CARD_MSG = "{name} drew a {card}"
+
+CONFIRMATION_MSG = "Are you sure? (y/n) "
+
+INVALID_RANK_MSG = """Invalid card rank: '{rank}'
+The valid ranks are: a 2 3 4 5 6 7 8 9 10 j q k"""
+
+UNOWNED_RANK_MSG = """Error: you can't ask for a rank you don't have!
+- You currently have {num_cards} cards: {cards}
+Tip: type 'status' to view the full turn status"""
+
+
+# --- COMMANDS ---
+
+HELP_MSG = """--- Here are the commands you can use. ---
 
 Always available commands:
 - `new`: starts a new game
 - `exit`: exits the program
 - `restart`: restarts the program
-- `help`: display this message
+- `help [command]`: display this message, or display usage of a command
 
 Game commands (only available while in a game):
-- `ask`: ask opponent for a card of a specific rank
+- `ask <rank>`: ask opponent for a card of a specific rank
     e.g. `7`, `10`, `a`, `j`
 - `status`: display the status of the turn
 - `sort`: sort your cards by rank from lowest to highest
 """
 
-NEW_GAME_MESSAGE = """
-The cards have been shuffled!
+UNKNOWN_COMMAND_MSG = """Unknown command: '{command}'
+Type 'help' to view all commands
 """
 
-TURN_MESSAGE = """
-You're up!
+UNAVAILABLE_COMMAND_MSG = """Unavailable command: '{command}'
+You can't use this command right now!
+Type 'help' to view all commands
+"""
+
+INVALID_ARGS_MSG = """Invalid arguments
+Correct usage: {usage}
+Type 'help' to view correct usage of all commands
+"""
+
+USAGE_MSG = """Name: {name}
+Description: {description}
+Usage: {usage}
 """
 
 
-COMPUTER_NAME = "Bot"
-NUM_CARDS = 7
+# --- FORMATTING ---
 
-CURSOR = "> "
+CURSOR = "<GoFish> "
 SEPARATOR = "======================================================="

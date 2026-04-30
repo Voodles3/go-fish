@@ -1,10 +1,14 @@
-from src.engine import GameEngine, handle_user_input
-from src.prompts import WELCOME_MESSAGE
+from src.config import GameConfig
+from src.engine import GameEngine
+from src.input import handle_user_input
+from src.prompts import WELCOME_MSG
 
 
 def main():
-    print(WELCOME_MESSAGE)
-    engine = GameEngine()
+    print(WELCOME_MSG)
+    config = GameConfig()
+    engine = GameEngine(config)
+
     handle_user_input(engine)
 
 

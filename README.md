@@ -9,3 +9,4 @@ Features:
 - Draw cards
 - Win/Lose
 
+Build command: `uv run pyinstaller --onefile --name go-fish src/main.py`
