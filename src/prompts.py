@@ -22,7 +22,8 @@ It's your turn."""
 NEW_GAME_MSG = """The cards have been shuffled!
 """
 
-PLAYER_TURN_MSG = """You're up!
+PLAYER_TURN_MSG = """
+You're up!
 """
 
 COMPUTER_GIVES_CARDS_MSG = """{computer_name}:
@@ -32,12 +33,20 @@ PLAYER_GOT_CARDS_MSG = (
     "You got {n} {card_name}{card_plural} from {computer_name} and get to go again!"
 )
 
+PLAYER_HAS_BOOK_MSG = """{heading}
+- Your hand: {hand}
+- Your book is: {book}
+- You now have a total of {num_books} {book_word}!"""
+
 GO_FISH_MSG = """{computer_name}:
   Nope! Go fish!
 You:
   Aw man..."""
 
 DRAW_CARD_MSG = "{name} drew {article} {card}"
+
+PLAYER_DREW_REQUESTED_CARD_MSG = """You drew the rank you asked for!
+You get to go again."""
 
 CONFIRMATION_MSG = "Are you sure? (y/n) "
 

@@ -9,7 +9,9 @@ from src.prompts import (
     GO_FISH_MSG,
     INVALID_RANK_MSG,
     NEW_GAME_MSG,
+    PLAYER_DREW_REQUESTED_CARD_MSG,
     PLAYER_GOT_CARDS_MSG,
+    PLAYER_HAS_BOOK_MSG,
     PLAYER_TURN_MSG,
     SEPARATOR,
     STATUS_MSG,
@@ -59,34 +61,12 @@ class GameEngine:
         print(WELCOME_MSG)
 
     def player_turn(self) -> None:
-        print(SEPARATOR)
-        print(PLAYER_TURN_MSG)
+        # print(PLAYER_TURN_MSG)
         self.check_for_player_books()
         self.display_status()
 
     def computer_turn(self) -> None:
-        pass
-
-    def check_for_player_books(
-        self, *, after_draw: bool = False, drawn_card: Card | None = None
-    ) -> bool:
-        books = self.player_hand.see_books()
-        if len(books) == 0:
-            return False
-
-        self.player_hand.make_book(books[0])
-        num_books = len(self.player_hand.book_pile)
-
-        if after_draw:
-            print(f"Drawing the {drawn_card} gave you a book!")
-        else:
-            print("You have a book!")
-        print(f"- Your hand: {self.player_hand}")
-        print(f"- Your book is: {books[0]}")
-        print(
-            f"- You now have a total of {num_books} book{'' if num_books == 1 else 's'}!"
-        )
-        return True
+        print("\n[PLACEHOLDER] BOT PLAYED")
 
     def player_ask_for_card(self, rank: str) -> None:
         if not Card.is_valid_rank(rank):
@@ -117,7 +97,7 @@ class GameEngine:
         if norm_rank in computer_card_ranks:
             self._computer_has_card(norm_rank, card_name)
         else:
-            self._computer_does_not_have_card()
+            self._computer_does_not_have_card(norm_rank)
 
     def _computer_has_card(self, norm_rank: str, card_name: str) -> None:
         print(
@@ -145,16 +125,41 @@ class GameEngine:
 
         self.player_turn()
 
-    def _computer_does_not_have_card(self) -> None:
+    def _computer_does_not_have_card(self, norm_rank: str) -> None:
         print(GO_FISH_MSG.format_map({"computer_name": self.config.computer_name}))
 
         drawn = self.draw_card(self.player_hand)
 
-        if self.check_for_player_books(after_draw=True, drawn_card=drawn):
+        if drawn.rank.value == norm_rank:
+            print(PLAYER_DREW_REQUESTED_CARD_MSG)
+            self.check_for_player_books(after_draw=True, drawn_card=drawn)
             self.player_turn()
         else:
-            print(SEPARATOR)
             self.computer_turn()
+
+    def check_for_player_books(
+        self, *, after_draw: bool = False, drawn_card: Card | None = None
+    ) -> bool:
+        books = self.player_hand.see_books()
+        if len(books) == 0:
+            return False
+
+        self.player_hand.make_book(books[0])
+        num_books = len(self.player_hand.book_pile)
+
+        heading = "You have a book!"
+        if after_draw:
+            heading = f"Drawing the {drawn_card} gave you a book!"
+
+        msg = PLAYER_HAS_BOOK_MSG.format_map({
+            "heading": heading,
+            "hand": self.player_hand,
+            "book": books[0],
+            "num_books": num_books,
+            "book_word": "book" if num_books == 1 else "books",
+        })
+        print(msg)
+        return True
 
     def card_rank_owned(self, hand: Hand, rank: str) -> bool:
         norm_rank = rank.strip().upper()
