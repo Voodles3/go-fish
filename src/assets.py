@@ -122,8 +122,11 @@ class Hand:
         for card in self.cards:
             if card.rank.value == rank:
                 matches.append(card)
-                if not view_only:
-                    self.cards.remove(card)
+
+        if not view_only:
+            for card in matches:
+                self.cards.remove(card)
+
         return matches
 
     def see_books(self) -> list[Book]:
@@ -132,7 +135,7 @@ class Hand:
         # Constructing the tuple by referencing each index of the cards list would be messy
         # Therefore, I ignore the return value type in this method
         out = []
-        for rank in ["a", "2", "3", "4", "5", "6", "7", "8", "9", "10", "j", "q", "k"]:
+        for rank in [rank.value for rank in CardRank]:
             cards = self.get_cards_of_rank(rank, view_only=True)
             if len(cards) == 4:
                 out.append(tuple(cards))
