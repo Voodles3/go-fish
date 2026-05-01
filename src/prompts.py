@@ -45,12 +45,13 @@ You:
 
 DRAW_CARD_MSG = "{name} drew {article} {card}"
 
-PLAYER_DREW_REQUESTED_CARD_MSG = """You drew the rank you asked for!"""
+PLAYER_DREW_REQUESTED_CARD_MSG = """You drew the rank you asked for!
+You get to go again."""
 
 CONFIRMATION_MSG = "Are you sure? (y/n) "
 
 INVALID_RANK_MSG = """Invalid card rank: '{rank}'
-The valid ranks are: a 2 3 4 5 6 7 8 9 10 j q k"""
+The valid ranks are: ['a', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'j', 'q', 'k']"""
 
 UNOWNED_RANK_MSG = """You don't have {article} {card_name}!
 - You currently have {num_cards} cards: {cards}

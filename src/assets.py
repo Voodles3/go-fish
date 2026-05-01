@@ -45,7 +45,7 @@ class Card:
         return rank.strip().upper() in CardRank
 
     @staticmethod
-    def get_card_article_based_on_rank(rank: CardRank) -> str:
+    def get_article_from_rank(rank: CardRank) -> str:
         return "an" if rank.value in ["8", "A"] else "a"
 
 
@@ -79,6 +79,19 @@ class Deck:
         cards = self.cards[length - count :]
         self.cards = self.cards[: length - count]
         return cards
+
+    def give_by_rank(self, rank: str, view_only: bool = False) -> Card | None:
+        """Remove and return the first card of specified rank
+        Parameters:
+            rank (str): The rank to give
+            view_only (bool): If True, the card will not be removed
+        Returns:
+            Card | None: The card given, or None if not found
+
+
+        """
+        # TODO: FINISH THIS DEV TOOL TO TEST EMPTY HAND FUNCTIONALITY
+        # TODO: ALSO NEED DEV TOOL TO REMOVE ANY CARD FROM HAND
 
     def __str__(self) -> str:
         return " ".join(str(card) for card in self.cards)

@@ -79,7 +79,7 @@ class GameEngine:
         card_plural = "es" if norm_rank == "6" else "s"
 
         if not self.card_rank_owned(self.player_hand, rank):
-            article = Card.get_card_article_based_on_rank(CardRank(norm_rank))
+            article = Card.get_article_from_rank(CardRank(norm_rank))
             msg = UNOWNED_RANK_MSG.format_map({
                 "num_cards": len(self.player_hand),
                 "cards": self.player_hand,
@@ -124,6 +124,8 @@ class GameEngine:
             })
         )
 
+        self.handle_player_book_in_hand()
+        self.handle_player_hand_empty()
         self.player_turn()
 
     def _computer_does_not_have_card(self, norm_rank: str) -> None:
@@ -134,15 +136,11 @@ class GameEngine:
         if drawn.rank.value == norm_rank:
             print(PLAYER_DREW_REQUESTED_CARD_MSG)
 
-            # Player gets to go again unless their hand will be empty after making a book
-            if not self.player_has_book_in_hand() or len(self.player_hand) != 4:
-                print("You get to go again.")
-
             self.handle_player_book_in_hand(after_draw=True, drawn_card=drawn)
-            if not self.handle_player_hand_empty():
-                return self.player_turn()
-
-        self.computer_turn()
+            self.handle_player_hand_empty()
+            self.player_turn()
+        else:
+            self.computer_turn()
 
     def handle_player_book_in_hand(
         self, *, after_draw: bool = False, drawn_card: Card | None = None
@@ -184,7 +182,7 @@ class GameEngine:
             return False
 
         drawn = self.player_hand.draw(self.deck)
-        article = Card.get_card_article_based_on_rank(drawn.rank)
+        article = Card.get_article_from_rank(drawn.rank)
 
         print("Your hand is empty")
         print("You draw a card")
@@ -207,11 +205,19 @@ class GameEngine:
 
     def draw_card(self, hand: Hand) -> Card:
         drawn = hand.draw(self.deck)
-        article = Card.get_card_article_based_on_rank(drawn.rank)
+        article = Card.get_article_from_rank(drawn.rank)
         print(
             DRAW_CARD_MSG.format_map({"card": drawn, "name": "You", "article": article})
         )
         return drawn
+
+    def give_card(self, hand: Hand, rank: str) -> Card | None:
+        if not Card.is_valid_rank(rank):
+            print(INVALID_RANK_MSG.format_map({"rank": rank}))
+            return
+
+        norm_rank = rank.strip().upper()
+        card_name = CardRank(norm_rank).name.lower()
 
     def see_computer_hand(self) -> None:
         print(f"[DEV] Bot hand: {self.computer_hand}")
