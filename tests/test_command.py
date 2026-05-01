@@ -5,10 +5,16 @@ from src.command import (
     Command,
     ConfirmationPolicy,
     default_allowed_states,
+    handle_ask,
     handle_draw,
     handle_exit,
+    handle_give,
     handle_help,
+    handle_remove,
+    handle_restart,
     handle_see,
+    handle_sort,
+    handle_status,
 )
 from src.engine import GameEngine, GameState
 
@@ -61,6 +67,8 @@ def test_command_registry_contains_expected_public_commands() -> None:
         "sort",
         "see",
         "draw",
+        "give",
+        "remove",
     }
     assert COMMANDS["ask"].allowed_states == {GameState.PLAYER_TURN}
     assert COMMANDS["ask"].usage == "ask <rank>"
@@ -100,6 +108,23 @@ def test_handle_see_dispatches_to_dev_views(
     assert "Correct usage: see <hand | deck>" in capsys.readouterr().out
 
 
+def test_simple_command_handlers_dispatch_to_engine(
+    monkeypatch: pytest.MonkeyPatch, engine: GameEngine
+) -> None:
+    calls: list[str] = []
+    monkeypatch.setattr(engine, "restart", lambda: calls.append("restart"))
+    monkeypatch.setattr(engine, "player_ask_for_card", lambda rank: calls.append(rank))
+    monkeypatch.setattr(engine, "display_status", lambda: calls.append("status"))
+    monkeypatch.setattr(engine, "sort_hand", lambda: calls.append("sort"))
+
+    handle_restart(engine, [])
+    handle_ask(engine, ["A"])
+    handle_status(engine, [])
+    handle_sort(engine, [])
+
+    assert calls == ["restart", "A", "status", "sort"]
+
+
 def test_handle_draw_draws_into_player_hand(
     monkeypatch: pytest.MonkeyPatch, engine: GameEngine
 ) -> None:
@@ -109,6 +134,48 @@ def test_handle_draw_draws_into_player_hand(
     handle_draw(engine, [])
 
     assert calls == [engine.player_hand]
+
+
+def test_handle_give_dispatches_to_requested_hand_or_player_default(
+    monkeypatch: pytest.MonkeyPatch, engine: GameEngine
+) -> None:
+    calls: list[tuple[object, str]] = []
+    monkeypatch.setattr(
+        engine,
+        "give_card_from_deck",
+        lambda hand, rank: calls.append((hand, rank)),
+    )
+
+    handle_give(engine, ["player", "A"])
+    handle_give(engine, ["computer", "K"])
+    handle_give(engine, ["Q"])
+
+    assert calls == [
+        (engine.player_hand, "A"),
+        (engine.computer_hand, "K"),
+        (engine.player_hand, "Q"),
+    ]
+
+
+def test_handle_remove_dispatches_to_requested_hand_or_player_default(
+    monkeypatch: pytest.MonkeyPatch, engine: GameEngine
+) -> None:
+    calls: list[tuple[object, str]] = []
+    monkeypatch.setattr(
+        engine,
+        "remove_card_from_hand",
+        lambda hand, rank: calls.append((hand, rank)),
+    )
+
+    handle_remove(engine, ["player", "A"])
+    handle_remove(engine, ["computer", "K"])
+    handle_remove(engine, ["Q"])
+
+    assert calls == [
+        (engine.player_hand, "A"),
+        (engine.computer_hand, "K"),
+        (engine.player_hand, "Q"),
+    ]
 
 
 def test_handle_exit_exits_process(

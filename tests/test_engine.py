@@ -73,12 +73,17 @@ def test_player_turn_checks_books_then_displays_status(
     monkeypatch: pytest.MonkeyPatch, engine: GameEngine
 ) -> None:
     calls: list[str] = []
-    monkeypatch.setattr(engine, "check_for_player_books", lambda: calls.append("books"))
+    monkeypatch.setattr(
+        engine, "handle_player_book_in_hand", lambda: calls.append("books")
+    )
+    monkeypatch.setattr(
+        engine, "handle_player_hand_empty", lambda: calls.append("empty")
+    )
     monkeypatch.setattr(engine, "display_status", lambda: calls.append("status"))
 
     engine.player_turn()
 
-    assert calls == ["books", "status"]
+    assert calls == ["books", "empty", "status"]
 
 
 def test_computer_turn_is_placeholder(
@@ -125,7 +130,8 @@ def test_check_for_player_books_returns_false_when_none_exist(
 ) -> None:
     active_engine.player_hand = Hand([make_card("A"), make_card("2")])
 
-    assert active_engine.handle_player_book_in_hand() is False
+    active_engine.handle_player_book_in_hand()
+
     assert capsys.readouterr().out == ""
 
 
@@ -135,7 +141,7 @@ def test_check_for_player_books_moves_one_book_to_book_pile(
     book = make_book("8")
     active_engine.player_hand = Hand([*book, make_card("2")])
 
-    assert active_engine.handle_player_book_in_hand() is True
+    active_engine.handle_player_book_in_hand()
 
     assert [card.rank.value for card in active_engine.player_hand.cards] == ["2"]
     assert active_engine.player_hand.book_pile.books == [book]
@@ -154,6 +160,109 @@ def test_check_for_player_books_after_draw_mentions_drawn_card(
     active_engine.handle_player_book_in_hand(after_draw=True, drawn_card=drawn)
 
     assert f"Drawing the {drawn} gave you a book!" in capsys.readouterr().out
+
+
+def test_player_has_book_in_hand_rejects_multiple_books(
+    active_engine: GameEngine,
+) -> None:
+    active_engine.player_hand = Hand([*make_book("3"), *make_book("4")])
+
+    with pytest.raises(ValueError, match="multiple books"):
+        active_engine.player_has_book_in_hand()
+
+
+def test_handle_player_hand_empty_draws_only_when_hand_is_empty(
+    active_engine: GameEngine,
+) -> None:
+    ace = make_card("A")
+    king = make_card("K")
+    active_engine.player_hand = Hand([ace])
+    set_deck(active_engine, [king])
+
+    assert active_engine.handle_player_hand_empty() is False
+    assert active_engine.player_hand.cards == [ace]
+    assert active_engine.deck.cards == [king]
+
+    active_engine.player_hand = Hand()
+
+    assert active_engine.handle_player_hand_empty() is True
+    assert active_engine.player_hand.cards == [king]
+    assert active_engine.deck.cards == []
+
+
+def test_player_turn_makes_book_then_refills_empty_hand(
+    active_engine: GameEngine,
+) -> None:
+    book = make_book("9")
+    replacement = make_card("K")
+    active_engine.player_hand = Hand([*book])
+    set_deck(active_engine, [replacement])
+
+    active_engine.player_turn()
+
+    assert active_engine.player_hand.book_pile.books == [book]
+    assert active_engine.player_hand.cards == [replacement]
+    assert active_engine.deck.cards == []
+
+
+def test_go_fish_requested_card_makes_book_then_refills_empty_hand(
+    monkeypatch: pytest.MonkeyPatch,
+    active_engine: GameEngine,
+) -> None:
+    book = make_book("A")
+    replacement = make_card("K")
+    active_engine.player_hand = Hand(list(book[:3]))
+    active_engine.computer_hand = Hand([make_card("2")])
+    set_deck(active_engine, [replacement, book[3]])
+    player_turn_calls = 0
+
+    def fake_player_turn() -> None:
+        nonlocal player_turn_calls
+        player_turn_calls += 1
+
+    monkeypatch.setattr(active_engine, "player_turn", fake_player_turn)
+
+    active_engine.player_ask_for_card("A")
+
+    assert player_turn_calls == 1
+    assert active_engine.player_hand.book_pile.books == [book]
+    assert active_engine.player_hand.cards == [replacement]
+    assert active_engine.deck.cards == []
+
+
+def test_opponent_card_makes_book_then_refills_empty_hand(
+    active_engine: GameEngine,
+) -> None:
+    book = make_book("8")
+    replacement = make_card("K")
+    active_engine.player_hand = Hand(list(book[:3]))
+    active_engine.computer_hand = Hand([book[3]])
+    set_deck(active_engine, [replacement])
+
+    active_engine.player_ask_for_card("8")
+
+    assert active_engine.player_hand.book_pile.books == [book]
+    assert active_engine.player_hand.cards == [replacement]
+    assert active_engine.computer_hand.cards == []
+    assert active_engine.deck.cards == []
+
+
+def test_opponent_card_makes_book_without_refill_when_hand_still_has_cards(
+    active_engine: GameEngine,
+) -> None:
+    book = make_book("J")
+    kicker = make_card("2")
+    replacement = make_card("K")
+    active_engine.player_hand = Hand([*book[:3], kicker])
+    active_engine.computer_hand = Hand([book[3]])
+    set_deck(active_engine, [replacement])
+
+    active_engine.player_ask_for_card("J")
+
+    assert active_engine.player_hand.book_pile.books == [book]
+    assert active_engine.player_hand.cards == [kicker]
+    assert active_engine.computer_hand.cards == []
+    assert active_engine.deck.cards == [replacement]
 
 
 def test_player_ask_for_card_rejects_invalid_rank(
@@ -212,7 +321,9 @@ def test_player_ask_for_card_go_fish_draws_requested_rank_and_keeps_turn(
     active_engine.player_hand = Hand([make_card("A")])
     active_engine.computer_hand = Hand([make_card("2")])
     set_deck(active_engine, [make_card("K"), make_card("A", CardSuit.SPADES)])
-    monkeypatch.setattr(active_engine, "check_for_player_books", lambda **kwargs: False)
+    monkeypatch.setattr(
+        active_engine, "handle_player_book_in_hand", lambda **kwargs: None
+    )
 
     def fake_player_turn() -> None:
         nonlocal player_turn_calls
@@ -252,6 +363,56 @@ def test_player_ask_for_card_go_fish_wrong_rank_passes_to_computer(
     output = capsys.readouterr().out
     assert "Go fish!" in output
     assert "You drew a" in output
+
+
+def test_give_card_from_deck_adds_requested_card_to_hand(
+    active_engine: GameEngine,
+) -> None:
+    ace = make_card("A")
+    king = make_card("K")
+    set_deck(active_engine, [ace, king])
+
+    active_engine.give_card_from_deck(active_engine.player_hand, " a ")
+
+    assert active_engine.player_hand.cards == [ace]
+    assert active_engine.deck.cards == [king]
+
+
+def test_give_card_from_deck_leaves_state_when_rank_invalid_or_missing(
+    active_engine: GameEngine,
+) -> None:
+    king = make_card("K")
+    set_deck(active_engine, [king])
+
+    active_engine.give_card_from_deck(active_engine.player_hand, "joker")
+    active_engine.give_card_from_deck(active_engine.player_hand, "A")
+
+    assert active_engine.player_hand.cards == []
+    assert active_engine.deck.cards == [king]
+
+
+def test_remove_card_from_hand_removes_requested_card(
+    active_engine: GameEngine,
+) -> None:
+    ace = make_card("A")
+    king = make_card("K")
+    active_engine.player_hand = Hand([ace, king])
+
+    active_engine.remove_card_from_hand(active_engine.player_hand, " a ")
+
+    assert active_engine.player_hand.cards == [king]
+
+
+def test_remove_card_from_hand_leaves_state_when_rank_invalid_or_missing(
+    active_engine: GameEngine,
+) -> None:
+    king = make_card("K")
+    active_engine.player_hand = Hand([king])
+
+    active_engine.remove_card_from_hand(active_engine.player_hand, "joker")
+    active_engine.remove_card_from_hand(active_engine.player_hand, "A")
+
+    assert active_engine.player_hand.cards == [king]
 
 
 def test_display_status_uses_singular_and_plural_words(

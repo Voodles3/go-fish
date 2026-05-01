@@ -202,7 +202,7 @@ COMMANDS: dict[str, Command] = {
         allowed_states={GameState.PLAYER_TURN},
         min_args=1,
         max_args=2,
-        description="[DEV] Remove a card with a specified rank from a hand",
+        description="[DEV] Remove a card with a specified rank from a hand. WARNING: THIS IS DESTRUCTIVE",
         usage="remove [player | computer] <rank>",
         dev=True,
     ),

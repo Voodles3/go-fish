@@ -110,6 +110,8 @@ class Deck:
         return match
 
     def __str__(self) -> str:
+        if len(self) == 0:
+            return "[Empty]"
         return " ".join(str(card) for card in self.cards)
 
     def __len__(self) -> int:
@@ -165,7 +167,7 @@ class Hand:
     def remove_card_by_rank(self, rank: str) -> Card | None:
         matches = _see_cards_of_rank(self.cards, rank)
         if not matches:
-            return
+            return None
         match = matches[-1]
         self.cards.remove(match)
         return match
@@ -187,6 +189,8 @@ class Hand:
         self.cards.sort(key=lambda card: rank_order[card.rank])
 
     def __str__(self) -> str:
+        if len(self) == 0:
+            return "[Empty]"
         return " ".join(str(card) for card in self.cards)
 
     def __len__(self) -> int:

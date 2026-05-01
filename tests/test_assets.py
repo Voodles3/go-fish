@@ -35,6 +35,13 @@ def test_custom_deck_copies_the_container_and_preserves_card_order() -> None:
     assert str(deck) == f"A{CardSuit.CLUBS.value} 2{CardSuit.CLUBS.value}"
 
 
+def test_empty_deck_string_representation() -> None:
+    deck = Deck([make_card("A")])
+    deck.draw()
+
+    assert str(deck) == "[Empty]"
+
+
 def test_deck_draw_pops_from_top_and_rejects_empty_decks() -> None:
     ace = make_card("A")
     two = make_card("2")
@@ -56,6 +63,19 @@ def test_deck_deal_removes_requested_cards_from_top() -> None:
     assert deck.cards == [ace]
     with pytest.raises(ValueError, match="Not enough cards"):
         deck.deal(2)
+
+
+def test_deck_remove_by_rank_removes_or_views_last_matching_card() -> None:
+    ace_clubs = make_card("A")
+    two = make_card("2")
+    ace_spades = make_card("A", CardSuit.SPADES)
+    deck = Deck([ace_clubs, two, ace_spades])
+
+    assert deck.remove_by_rank(" a ", view_only=True) is ace_spades
+    assert deck.cards == [ace_clubs, two, ace_spades]
+    assert deck.remove_by_rank("A") is ace_spades
+    assert deck.cards == [ace_clubs, two]
+    assert deck.remove_by_rank("K") is None
 
 
 def test_hand_draw_deal_add_len_iter_and_string() -> None:
@@ -109,6 +129,18 @@ def test_hand_get_cards_of_rank_rejects_invalid_rank() -> None:
 
     with pytest.raises(ValueError, match="Invalid card rank: JOKER"):
         hand.get_cards_of_rank(" joker ")
+
+
+def test_hand_remove_card_by_rank_removes_last_match_or_returns_none() -> None:
+    ace_clubs = make_card("A")
+    two = make_card("2")
+    ace_spades = make_card("A", CardSuit.SPADES)
+    hand = Hand([ace_clubs, two, ace_spades])
+
+    assert hand.remove_card_by_rank("a") is ace_spades
+    assert hand.cards == [ace_clubs, two]
+    assert hand.remove_card_by_rank("K") is None
+    assert hand.cards == [ace_clubs, two]
 
 
 def test_see_books_finds_complete_rank_sets_without_mutating_hand() -> None:

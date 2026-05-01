@@ -98,11 +98,11 @@ class GameEngine:
         computer_card_ranks = [card.rank.value for card in self.computer_hand]
 
         if norm_rank in computer_card_ranks:
-            self._computer_has_card(norm_rank, card_name)
+            self.handle_computer_has_card(norm_rank, card_name)
         else:
-            self._computer_does_not_have_card(norm_rank)
+            self.handle_computer_does_not_have_card(norm_rank)
 
-    def _computer_has_card(self, norm_rank: str, card_name: str) -> None:
+    def handle_computer_has_card(self, norm_rank: str, card_name: str) -> None:
         print(
             COMPUTER_GIVES_CARDS_MSG.format_map({
                 "computer_name": self.config.computer_name
@@ -130,7 +130,7 @@ class GameEngine:
         self.handle_player_hand_empty()
         self.player_turn()
 
-    def _computer_does_not_have_card(self, norm_rank: str) -> None:
+    def handle_computer_does_not_have_card(self, norm_rank: str) -> None:
         print(GO_FISH_MSG.format_map({"computer_name": self.config.computer_name}))
 
         drawn = self.draw_card(self.player_hand)
