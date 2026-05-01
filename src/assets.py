@@ -1,6 +1,6 @@
 import random
 from enum import Enum
-from typing import Iterator
+from typing import Iterator, Literal
 
 
 class CardRank(Enum):
@@ -130,7 +130,10 @@ class BookPile:
 
 
 class Hand:
-    def __init__(self, cards: list[Card] | None = None) -> None:
+    def __init__(
+        self, owner: Literal["Player", "Computer"], cards: list[Card] | None = None
+    ) -> None:
+        self.owner = owner
         self.cards = cards or []
         self.book_pile = BookPile()
 
@@ -176,7 +179,7 @@ class Hand:
         # Mypy sees that when I append the tuple to out it could be wrong length for a Book
         # However, it's impossible for the tuple length to be anything but 4 due to the if statement
         # Constructing the tuple by referencing each index of the cards list would be messy
-        # Therefore, I ignore the return value type in this method
+        # Therefore, I ignore the return value type in this method to keep mypy happy
         out = []
         for rank in [rank.value for rank in CardRank]:
             cards = self.get_cards_of_rank(rank, view_only=True)

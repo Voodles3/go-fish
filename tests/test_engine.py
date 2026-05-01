@@ -130,7 +130,7 @@ def test_check_for_player_books_returns_false_when_none_exist(
 ) -> None:
     active_engine.player_hand = Hand([make_card("A"), make_card("2")])
 
-    active_engine.handle_player_book_in_hand()
+    active_engine.handle_book_in_hand()
 
     assert capsys.readouterr().out == ""
 
@@ -141,7 +141,7 @@ def test_check_for_player_books_moves_one_book_to_book_pile(
     book = make_book("8")
     active_engine.player_hand = Hand([*book, make_card("2")])
 
-    active_engine.handle_player_book_in_hand()
+    active_engine.handle_book_in_hand()
 
     assert [card.rank.value for card in active_engine.player_hand.cards] == ["2"]
     assert active_engine.player_hand.book_pile.books == [book]
@@ -157,7 +157,7 @@ def test_check_for_player_books_after_draw_mentions_drawn_card(
     drawn = book[-1]
     active_engine.player_hand = Hand([*book])
 
-    active_engine.handle_player_book_in_hand(after_draw=True, drawn_card=drawn)
+    active_engine.handle_book_in_hand(after_draw=True, drawn_card=drawn)
 
     assert f"Drawing the {drawn} gave you a book!" in capsys.readouterr().out
 
@@ -168,7 +168,7 @@ def test_player_has_book_in_hand_rejects_multiple_books(
     active_engine.player_hand = Hand([*make_book("3"), *make_book("4")])
 
     with pytest.raises(ValueError, match="multiple books"):
-        active_engine.player_has_book_in_hand()
+        active_engine.has_book_in_hand()
 
 
 def test_handle_player_hand_empty_draws_only_when_hand_is_empty(
@@ -179,13 +179,13 @@ def test_handle_player_hand_empty_draws_only_when_hand_is_empty(
     active_engine.player_hand = Hand([ace])
     set_deck(active_engine, [king])
 
-    assert active_engine.handle_player_hand_empty() is False
+    assert active_engine.handle_hand_empty() is False
     assert active_engine.player_hand.cards == [ace]
     assert active_engine.deck.cards == [king]
 
     active_engine.player_hand = Hand()
 
-    assert active_engine.handle_player_hand_empty() is True
+    assert active_engine.handle_hand_empty() is True
     assert active_engine.player_hand.cards == [king]
     assert active_engine.deck.cards == []
 

@@ -26,6 +26,11 @@ PLAYER_TURN_MSG = """
 You're up!
 """
 
+COMPUTER_TURN_MSG = """
+{computer_name} is up!
+"""
+
+
 COMPUTER_GIVES_CARDS_MSG = """{computer_name}:
   Yeah... Here you go."""
 
@@ -38,12 +43,22 @@ PLAYER_HAS_BOOK_MSG = """{heading}
 - Your book is: {book}
 - You now have a total of {num_books} {book_word}!"""
 
+COMPUTER_HAS_BOOK_MSG = """{heading}
+- {computer_name}'s book is: {book}
+- {computer_name} now has a total of {num_books} {book_word}!"""
+
 GO_FISH_MSG = """{computer_name}:
   Nope! Go fish!
 You:
   Aw man..."""
 
 DRAW_CARD_MSG = "{name} drew {article} {card}"
+
+PLAYER_HAND_EMPTY_MSG = """Your hand is empty
+You draw a card"""
+
+COMPUTER_HAND_EMPTY_MSG = """{computer_name}'s hand is empty
+{computer_name} draws a card"""
 
 PLAYER_DREW_REQUESTED_CARD_MSG = """You drew the rank you asked for!
 You get to go again."""
