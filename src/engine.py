@@ -4,6 +4,8 @@ from enum import Enum
 from src.assets import Card, CardRank, Deck, Hand
 from src.config import GameConfig
 from src.prompts import (
+    CARD_NOT_IN_DECK_MSG,
+    CARD_NOT_IN_HAND_MSG,
     COMPUTER_GIVES_CARDS_MSG,
     DRAW_CARD_MSG,
     GO_FISH_MSG,
@@ -211,13 +213,33 @@ class GameEngine:
         )
         return drawn
 
-    def give_card(self, hand: Hand, rank: str) -> Card | None:
+    def give_card_from_deck(self, hand: Hand, rank: str) -> None:
         if not Card.is_valid_rank(rank):
             print(INVALID_RANK_MSG.format_map({"rank": rank}))
             return
 
         norm_rank = rank.strip().upper()
-        card_name = CardRank(norm_rank).name.lower()
+        card_to_give = self.deck.remove_by_rank(norm_rank)
+
+        if not card_to_give:
+            print(CARD_NOT_IN_DECK_MSG)
+            return
+
+        hand.cards.append(card_to_give)
+        print("Card given")
+
+    def remove_card_from_hand(self, hand: Hand, rank: str) -> None:
+        if not Card.is_valid_rank(rank):
+            print(INVALID_RANK_MSG.format_map({"rank": rank}))
+            return
+
+        norm_rank = rank.strip().upper()
+        card_to_remove = hand.remove_card_by_rank(norm_rank)
+
+        if not card_to_remove:
+            print(CARD_NOT_IN_HAND_MSG)
+            return
+        print("Card removed from hand")
 
     def see_computer_hand(self) -> None:
         print(f"[DEV] Bot hand: {self.computer_hand}")

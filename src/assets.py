@@ -29,6 +29,17 @@ class CardSuit(Enum):
 type Book = tuple[Card, Card, Card, Card]
 
 
+def _see_cards_of_rank(cards: list[Card], rank: str) -> list[Card]:
+    rank = rank.strip().upper()
+    if not Card.is_valid_rank(rank):
+        raise ValueError(f"Invalid card rank: {rank}")
+    matches = []
+    for card in cards:
+        if card.rank.value == rank:
+            matches.append(card)
+    return matches
+
+
 class Card:
     def __init__(self, suit: CardSuit, rank: CardRank) -> None:
         self.rank = rank
@@ -80,7 +91,7 @@ class Deck:
         self.cards = self.cards[: length - count]
         return cards
 
-    def give_by_rank(self, rank: str, view_only: bool = False) -> Card | None:
+    def remove_by_rank(self, rank: str, view_only: bool = False) -> Card | None:
         """Remove and return the first card of specified rank
         Parameters:
             rank (str): The rank to give
@@ -90,8 +101,13 @@ class Deck:
 
 
         """
-        # TODO: FINISH THIS DEV TOOL TO TEST EMPTY HAND FUNCTIONALITY
-        # TODO: ALSO NEED DEV TOOL TO REMOVE ANY CARD FROM HAND
+        matches = _see_cards_of_rank(self.cards, rank)
+        if not matches:
+            return None
+        match = matches[-1]
+        if not view_only:
+            self.cards.remove(match)
+        return match
 
     def __str__(self) -> str:
         return " ".join(str(card) for card in self.cards)
@@ -140,19 +156,19 @@ class Hand:
         self.cards.extend(cards)
 
     def get_cards_of_rank(self, rank: str, view_only: bool = False) -> list[Card]:
-        rank = rank.strip().upper()
-        if not Card.is_valid_rank(rank):
-            raise ValueError(f"Invalid card rank: {rank}")
-        matches = []
-        for card in self.cards:
-            if card.rank.value == rank:
-                matches.append(card)
-
+        matches = _see_cards_of_rank(self.cards, rank)
         if not view_only:
             for card in matches:
                 self.cards.remove(card)
-
         return matches
+
+    def remove_card_by_rank(self, rank: str) -> Card | None:
+        matches = _see_cards_of_rank(self.cards, rank)
+        if not matches:
+            return
+        match = matches[-1]
+        self.cards.remove(match)
+        return match
 
     def see_books_in_hand(self) -> list[Book]:
         # Mypy sees that when I append the tuple to out it could be wrong length for a Book

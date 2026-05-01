@@ -94,6 +94,11 @@ Description: {description}
 Usage: {usage}
 """
 
+# --- DEV ---
+
+CARD_NOT_IN_DECK_MSG = """That card isn't in the deck!"""
+CARD_NOT_IN_HAND_MSG = """That card isn't in the hand!"""
+
 
 # --- FORMATTING ---
 

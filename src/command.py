@@ -103,6 +103,24 @@ def handle_draw(engine: GameEngine, args: list[str]) -> None:
     engine.draw_card(engine.player_hand)
 
 
+def handle_give(engine: GameEngine, args: list[str]) -> None:
+    if args[0] == "player":
+        engine.give_card_from_deck(engine.player_hand, args[1])
+    elif args[0] == "computer":
+        engine.give_card_from_deck(engine.computer_hand, args[1])
+    else:
+        engine.give_card_from_deck(engine.player_hand, args[0])
+
+
+def handle_remove(engine: GameEngine, args: list[str]) -> None:
+    if args[0] == "player":
+        engine.remove_card_from_hand(engine.player_hand, args[1])
+    elif args[0] == "computer":
+        engine.remove_card_from_hand(engine.computer_hand, args[1])
+    else:
+        engine.remove_card_from_hand(engine.player_hand, args[0])
+
+
 COMMANDS: dict[str, Command] = {
     "new": Command(
         name="new",
@@ -166,6 +184,26 @@ COMMANDS: dict[str, Command] = {
         allowed_states={GameState.PLAYER_TURN},
         description="[DEV] Draw a card from the deck",
         usage="draw",
+        dev=True,
+    ),
+    "give": Command(
+        name="give",
+        handler=handle_give,
+        allowed_states={GameState.PLAYER_TURN},
+        min_args=1,
+        max_args=2,
+        description="[DEV] Give any card with a specified rank from the deck to a hand",
+        usage="give [player | computer] <rank>",
+        dev=True,
+    ),
+    "remove": Command(
+        name="remove",
+        handler=handle_remove,
+        allowed_states={GameState.PLAYER_TURN},
+        min_args=1,
+        max_args=2,
+        description="[DEV] Remove a card with a specified rank from a hand",
+        usage="remove [player | computer] <rank>",
         dev=True,
     ),
 }
