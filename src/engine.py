@@ -6,7 +6,10 @@ from src.config import GameConfig
 from src.prompts import (
     CARD_NOT_IN_DECK_MSG,
     CARD_NOT_IN_HAND_MSG,
+    COMPUTER_DRAW_CARD_MSG,
+    COMPUTER_DREW_REQUESTED_CARD_MSG,
     COMPUTER_GIVES_CARDS_MSG,
+    COMPUTER_GOT_CARDS_MSG,
     COMPUTER_HAND_EMPTY_MSG,
     COMPUTER_HAS_BOOK_MSG,
     COMPUTER_TURN_MSG,
@@ -15,6 +18,7 @@ from src.prompts import (
     INVALID_RANK_MSG,
     NEW_GAME_MSG,
     PLAYER_DREW_REQUESTED_CARD_MSG,
+    PLAYER_GIVES_CARDS_MSG,
     PLAYER_GOT_CARDS_MSG,
     PLAYER_HAND_EMPTY_MSG,
     PLAYER_HAS_BOOK_MSG,
@@ -54,7 +58,9 @@ class GameEngine:
         print(
             f"You and {self.config.computer_name} have been dealt {self.config.starting_cards} cards each."
         )
-        print(f"{'You' if player_first else self.config.computer_name} will go first!")
+        print(
+            f"{'You' if player_first else self.config.computer_name} will go first!\n"
+        )
 
         if player_first:
             self.player_turn()
@@ -68,7 +74,8 @@ class GameEngine:
     def player_turn(self) -> None:
         print(PLAYER_TURN_MSG)
         self.handle_book_in_hand(self.player_hand)
-        self.handle_hand_empty(self.player_hand)
+        if not self.handle_hand_empty(self.player_hand):
+            return
         self.display_status()
 
     def computer_turn(self) -> None:
@@ -76,8 +83,9 @@ class GameEngine:
             COMPUTER_TURN_MSG.format_map({"computer_name": self.config.computer_name})
         )
         self.handle_book_in_hand(self.computer_hand)
-        self.handle_hand_empty(self.computer_hand)
-        print("[PLACEHOLDER] BOT PLAYED")
+        if not self.handle_hand_empty(self.computer_hand):
+            return
+        self.computer_ask_for_card()
 
     def player_ask_for_card(self, rank: str) -> None:
         if not Card.is_valid_rank(rank):
@@ -135,13 +143,21 @@ class GameEngine:
         )
 
         self.handle_book_in_hand(self.player_hand)
-        self.handle_hand_empty(self.player_hand)
+        if not self.handle_hand_empty(self.player_hand):
+            return
         self.player_turn()
 
     def handle_computer_does_not_have_card(self, norm_rank: str) -> None:
-        print(GO_FISH_MSG.format_map({"computer_name": self.config.computer_name}))
+        print(
+            GO_FISH_MSG.format_map({
+                "opponent": self.config.computer_name,
+                "player": "You",
+            })
+        )
 
         drawn = self.draw_card(self.player_hand)
+        if drawn is None:
+            return self.handle_deck_empty(self.player_hand)
 
         if drawn.rank.value == norm_rank:
             print(PLAYER_DREW_REQUESTED_CARD_MSG)
@@ -149,10 +165,86 @@ class GameEngine:
             self.handle_book_in_hand(
                 self.player_hand, after_draw=True, drawn_card=drawn
             )
-            self.handle_hand_empty(self.player_hand)
+            if not self.handle_hand_empty(self.player_hand):
+                return
             self.player_turn()
         else:
+            self.handle_book_in_hand(self.player_hand)
             self.computer_turn()
+
+    def computer_ask_for_card(self) -> None:
+        # Set comprehension so multiple of same rank doesn't increase chance to be chosen
+        ranks_in_hand = list({card.rank.value for card in self.computer_hand})
+        rank = random.choice(ranks_in_hand)
+
+        card_name = CardRank(rank).name.lower()
+        card_plural = "es" if rank == "6" else "s"
+
+        print(
+            f"{self.config.computer_name}:\n  Hey, you got any {card_name}{card_plural}?"
+        )
+
+        player_card_ranks = [card.rank.value for card in self.player_hand]
+
+        if rank in player_card_ranks:
+            self.handle_player_has_card(rank, card_name, card_plural)
+        else:
+            self.handle_player_does_not_have_card(rank)
+
+    def handle_player_has_card(
+        self, rank: str, card_name: str, card_plural: str
+    ) -> None:
+        print(PLAYER_GIVES_CARDS_MSG)
+
+        cards = self.player_hand.get_cards_of_rank(rank)
+        self.computer_hand.add(cards)
+
+        n = len(cards)
+        if n == 1:
+            card_plural = ""
+
+        print(
+            COMPUTER_GOT_CARDS_MSG.format_map({
+                "computer_name": self.config.computer_name,
+                "n": n,
+                "card_name": card_name,
+                "card_plural": card_plural,
+            })
+        )
+
+        self.handle_book_in_hand(self.computer_hand)
+        if not self.handle_hand_empty(self.computer_hand):
+            return
+        self.computer_turn()
+
+    def handle_player_does_not_have_card(self, rank: str) -> None:
+        print(
+            GO_FISH_MSG.format_map({
+                "opponent": "You",
+                "player": self.config.computer_name,
+            })
+        )
+
+        drawn = self.draw_card(self.computer_hand)
+        if drawn is None:
+            return self.handle_deck_empty(self.computer_hand)
+
+        if drawn.rank.value == rank:
+            print(
+                COMPUTER_DREW_REQUESTED_CARD_MSG.format_map({
+                    "computer_name": self.config.computer_name
+                })
+            )
+
+            self.handle_book_in_hand(
+                self.computer_hand, after_draw=True, drawn_card=drawn
+            )
+            if not self.handle_hand_empty(self.computer_hand):
+                return
+            self.computer_turn()
+        else:
+            self.handle_book_in_hand(self.computer_hand)
+            self.player_turn()
 
     def handle_book_in_hand(
         self, hand: Hand, *, after_draw: bool = False, drawn_card: Card | None = None
@@ -202,36 +294,63 @@ class GameEngine:
     def handle_hand_empty(self, hand: Hand) -> bool:
         """Handles a hand being empty
         Returns:
-            bool: True if hand was empty, else False
+            bool: True if game can continue, False if not
         """
         if not self.hand_empty(hand):
-            return False
+            return True
 
         drawn = hand.draw(self.deck)
+        if drawn is None:
+            # Game is over
+            self.handle_deck_empty(hand=hand, hand_empty=True)
+            return False
+
         article = Card.get_article_from_rank(drawn.rank)
 
         if hand.owner == "Player":
             print(PLAYER_HAND_EMPTY_MSG)
-            name = "You"
+            print(DRAW_CARD_MSG.format_map({"card": drawn, "article": article}))
         else:
-            print(
-                COMPUTER_HAND_EMPTY_MSG.format_map({
-                    "computer_name": self.config.computer_name
-                })
-            )
             name = self.config.computer_name
-
-        print(
-            DRAW_CARD_MSG.format_map({
-                "name": name,
-                "article": article,
-                "card": drawn,
-            })
-        )
+            print(COMPUTER_HAND_EMPTY_MSG.format_map({"computer_name": name}))
+            print(COMPUTER_DRAW_CARD_MSG.format_map({"computer_name": name}))
         return True
 
     def hand_empty(self, hand: Hand) -> bool:
         return len(hand.cards) == 0
+
+    def handle_deck_empty(self, hand: Hand, *, hand_empty: bool = False) -> None:
+        if hand_empty:
+            if hand.owner == "Player":
+                print("Both your hand and the deck are empty, so the game is over!")
+            else:
+                print(
+                    f"Both {self.config.computer_name}'s hand and the deck are empty, so the game is over!"
+                )
+            self.end_game()
+        else:
+            name = "you" if hand.owner == "Player" else self.config.computer_name
+            print(f"The deck is empty, so {name} can't draw a card.")
+            if hand.owner == "Player":
+                self.computer_turn()
+            else:
+                self.player_turn()
+
+    def end_game(self) -> None:
+        print("\nGame over!")
+
+        player_books = len(self.player_hand.book_pile)
+        player_book_word = "book" if player_books == 1 else "books"
+        computer_books = len(self.computer_hand.book_pile)
+        computer_book_word = "book" if computer_books == 1 else "books"
+
+        winner = "You" if player_books > computer_books else self.config.computer_name
+        print(
+            f"You had {player_books} {player_book_word}, and {self.config.computer_name} had {computer_books} {computer_book_word}."
+        )
+        print(f"The winner is: {winner}!")
+        print("\nTo start a new game, type 'new'. To exit the program, type 'exit'.")
+        self.game_state = GameState.GAME_OVER
 
     def card_rank_owned(self, hand: Hand, rank: str) -> bool:
         norm_rank = rank.strip().upper()
@@ -242,12 +361,30 @@ class GameEngine:
         self.player_hand.sort()
         print(f"Your cards have been sorted: {self.player_hand}")
 
-    def draw_card(self, hand: Hand) -> Card:
+    def draw_card(self, hand: Hand) -> Card | None:
+        """Draw a card from the deck and add it to `hand`. If the deck is empty, returns None
+        Returns:
+            Card | None: The drawn card, or None if deck is empty
+        """
         drawn = hand.draw(self.deck)
+        if drawn is None:
+            return None
+
         article = Card.get_article_from_rank(drawn.rank)
-        print(
-            DRAW_CARD_MSG.format_map({"card": drawn, "name": "You", "article": article})
-        )
+        if hand.owner == "Player":
+            print(
+                DRAW_CARD_MSG.format_map({
+                    "card": drawn,
+                    "name": "You",
+                    "article": article,
+                })
+            )
+        else:
+            print(
+                COMPUTER_DRAW_CARD_MSG.format_map({
+                    "computer_name": self.config.computer_name
+                })
+            )
         return drawn
 
     def give_card_from_deck(self, hand: Hand, rank: str) -> None:

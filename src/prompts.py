@@ -22,37 +22,46 @@ It's your turn."""
 NEW_GAME_MSG = """The cards have been shuffled!
 """
 
-PLAYER_TURN_MSG = """
-You're up!
+PLAYER_TURN_MSG = """You're up!
 """
 
-COMPUTER_TURN_MSG = """
-{computer_name} is up!
+COMPUTER_TURN_MSG = """{computer_name} is up!
 """
 
 
 COMPUTER_GIVES_CARDS_MSG = """{computer_name}:
   Yeah... Here you go."""
 
-PLAYER_GOT_CARDS_MSG = (
-    "You got {n} {card_name}{card_plural} from {computer_name} and get to go again!"
-)
+PLAYER_GIVES_CARDS_MSG = """You:
+  Yeah... Here you go."""
+
+COMPUTER_GOT_CARDS_MSG = """{computer_name} got {n} {card_name}{card_plural} from you and gets to go again!
+"""
+
+PLAYER_GOT_CARDS_MSG = """You got {n} {card_name}{card_plural} from {computer_name} and get to go again!
+"""
 
 PLAYER_HAS_BOOK_MSG = """{heading}
 - Your hand: {hand}
 - Your book is: {book}
-- You now have a total of {num_books} {book_word}!"""
+- You now have a total of {num_books} {book_word}!
+"""
 
 COMPUTER_HAS_BOOK_MSG = """{heading}
 - {computer_name}'s book is: {book}
-- {computer_name} now has a total of {num_books} {book_word}!"""
+- {computer_name} now has a total of {num_books} {book_word}!
+"""
 
-GO_FISH_MSG = """{computer_name}:
+GO_FISH_MSG = """{opponent}:
   Nope! Go fish!
-You:
-  Aw man..."""
+{player}:
+  Aw man...
+"""
 
-DRAW_CARD_MSG = "{name} drew {article} {card}"
+DRAW_CARD_MSG = """You drew {article} {card}
+"""
+COMPUTER_DRAW_CARD_MSG = """{computer_name} drew a card
+"""
 
 PLAYER_HAND_EMPTY_MSG = """Your hand is empty
 You draw a card"""
@@ -61,7 +70,12 @@ COMPUTER_HAND_EMPTY_MSG = """{computer_name}'s hand is empty
 {computer_name} draws a card"""
 
 PLAYER_DREW_REQUESTED_CARD_MSG = """You drew the rank you asked for!
-You get to go again."""
+You get to go again.
+"""
+
+COMPUTER_DREW_REQUESTED_CARD_MSG = """{computer_name} drew the rank they asked for!
+{computer_name} gets to go again.
+"""
 
 CONFIRMATION_MSG = "Are you sure? (y/n) "
 

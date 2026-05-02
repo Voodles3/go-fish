@@ -74,13 +74,13 @@ class Deck:
     def shuffle(self) -> None:
         random.shuffle(self.cards)
 
-    def draw(self) -> Card:
-        """Remove and return the top card from the Deck
+    def draw(self) -> Card | None:
+        """Remove and return the top card from the Deck. If the Deck is empty, returns None.
         Returns:
-            Card: The drawn card
+            Card | None: The drawn card, or None if empty
         """
         if len(self.cards) == 0:
-            raise ValueError("Deck is empty!")
+            return None
         return self.cards.pop()
 
     def deal(self, count: int) -> list[Card]:
@@ -145,12 +145,14 @@ class Hand:
 
         self.book_pile.add_book(book)
 
-    def draw(self, deck: Deck) -> Card:
-        """Remove the top card from the Deck and add it to the Hand
+    def draw(self, deck: Deck) -> Card | None:
+        """Remove the top card from the Deck and add it to the Hand. If the deck is empty, returns None
         Returns:
-            Card: The drawn card
+            Card | None: The drawn card, or None if deck is empty.
         """
         drawn_card = deck.draw()
+        if drawn_card is None:
+            return None
         self.cards.append(drawn_card)
         return drawn_card
 
