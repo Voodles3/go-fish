@@ -49,8 +49,7 @@ def test_deck_draw_pops_from_top_and_rejects_empty_decks() -> None:
 
     assert deck.draw() is two
     assert deck.draw() is ace
-    with pytest.raises(ValueError, match="Deck is empty"):
-        deck.draw()
+    assert deck.draw() is None
 
 
 def test_deck_deal_removes_requested_cards_from_top() -> None:
@@ -83,7 +82,7 @@ def test_hand_draw_deal_add_len_iter_and_string() -> None:
     two = make_card("2")
     three = make_card("3")
     deck = Deck([ace, two, three])
-    hand = Hand()
+    hand = Hand("Player")
 
     hand.deal(2, deck)
     assert list(hand) == [two, three]
@@ -101,7 +100,7 @@ def test_hand_draw_deal_add_len_iter_and_string() -> None:
 
 def test_hand_get_cards_of_rank_can_view_without_mutating() -> None:
     cards = [make_card("A"), make_card("2"), make_card("A", CardSuit.HEARTS)]
-    hand = Hand(cards.copy())
+    hand = Hand("Player", cards.copy())
 
     matches = hand.get_cards_of_rank(" a ", view_only=True)
 
@@ -116,7 +115,7 @@ def test_hand_get_cards_of_rank_removes_all_matching_cards() -> None:
         make_card("2"),
         make_card("A", CardSuit.HEARTS),
     ]
-    hand = Hand(cards.copy())
+    hand = Hand("Player", cards.copy())
 
     matches = hand.get_cards_of_rank("a")
 
@@ -125,7 +124,7 @@ def test_hand_get_cards_of_rank_removes_all_matching_cards() -> None:
 
 
 def test_hand_get_cards_of_rank_rejects_invalid_rank() -> None:
-    hand = Hand([make_card("A")])
+    hand = Hand("Player", [make_card("A")])
 
     with pytest.raises(ValueError, match="Invalid card rank: JOKER"):
         hand.get_cards_of_rank(" joker ")
@@ -135,7 +134,7 @@ def test_hand_remove_card_by_rank_removes_last_match_or_returns_none() -> None:
     ace_clubs = make_card("A")
     two = make_card("2")
     ace_spades = make_card("A", CardSuit.SPADES)
-    hand = Hand([ace_clubs, two, ace_spades])
+    hand = Hand("Player", [ace_clubs, two, ace_spades])
 
     assert hand.remove_card_by_rank("a") is ace_spades
     assert hand.cards == [ace_clubs, two]
@@ -146,7 +145,7 @@ def test_hand_remove_card_by_rank_removes_last_match_or_returns_none() -> None:
 def test_see_books_finds_complete_rank_sets_without_mutating_hand() -> None:
     book = make_book("Q")
     kicker = make_card("2")
-    hand = Hand([*book, kicker])
+    hand = Hand("Player", [*book, kicker])
 
     assert hand.see_books_in_hand() == [book]
     assert hand.cards == [*book, kicker]
@@ -155,7 +154,7 @@ def test_see_books_finds_complete_rank_sets_without_mutating_hand() -> None:
 
 def test_make_book_removes_cards_and_records_book() -> None:
     book = make_book("K")
-    hand = Hand([*book, make_card("3")])
+    hand = Hand("Player", [*book, make_card("3")])
 
     hand.make_book(book)
 
@@ -165,7 +164,7 @@ def test_make_book_removes_cards_and_records_book() -> None:
 
 
 def test_make_book_rejects_cards_not_in_hand() -> None:
-    hand = Hand([make_card("4")])
+    hand = Hand("Player", [make_card("4")])
 
     with pytest.raises(ValueError, match="not in your hand"):
         hand.make_book(make_book("4"))
@@ -178,7 +177,7 @@ def test_hand_sort_orders_cards_by_rank() -> None:
     ace = make_card("A")
     ten = make_card("10")
     two = make_card("2")
-    hand = Hand([king, ace, ten, two])
+    hand = Hand("Player", [king, ace, ten, two])
 
     hand.sort()
 
