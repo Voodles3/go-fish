@@ -30,6 +30,11 @@ from src.prompts import (
 )
 
 
+class GameOver(Exception):
+    def __init__(self, msg: str) -> None:
+        super().__init__(f"Game over: {msg}")
+
+
 class GameState(Enum):
     INACTIVE = 0
     PLAYER_TURN = 1
@@ -74,7 +79,9 @@ class GameEngine:
     def player_turn(self) -> None:
         print(PLAYER_TURN_MSG)
         self.handle_book_in_hand(self.player_hand)
-        if not self.handle_hand_empty(self.player_hand):
+        try:
+            self.handle_hand_empty(self.computer_hand)
+        except GameOver:
             return
         self.display_status()
 
@@ -83,7 +90,9 @@ class GameEngine:
             COMPUTER_TURN_MSG.format_map({"computer_name": self.config.computer_name})
         )
         self.handle_book_in_hand(self.computer_hand)
-        if not self.handle_hand_empty(self.computer_hand):
+        try:
+            self.handle_hand_empty(self.computer_hand)
+        except GameOver:
             return
         self.computer_ask_for_card()
 
@@ -143,9 +152,13 @@ class GameEngine:
         )
 
         self.handle_book_in_hand(self.player_hand)
-        if not self.handle_hand_empty(self.player_hand):
+        try:
+            if self.handle_hand_empty(self.player_hand):
+                self.computer_turn()
+            else:
+                self.player_turn()
+        except GameOver:
             return
-        self.player_turn()
 
     def handle_computer_does_not_have_card(self, norm_rank: str) -> None:
         print(
@@ -165,9 +178,13 @@ class GameEngine:
             self.handle_book_in_hand(
                 self.player_hand, after_draw=True, drawn_card=drawn
             )
-            if not self.handle_hand_empty(self.player_hand):
+            try:
+                if self.handle_hand_empty(self.player_hand):
+                    self.computer_turn()
+                else:
+                    self.player_turn()
+            except GameOver:
                 return
-            self.player_turn()
         else:
             self.handle_book_in_hand(self.player_hand)
             self.computer_turn()
@@ -213,9 +230,13 @@ class GameEngine:
         )
 
         self.handle_book_in_hand(self.computer_hand)
-        if not self.handle_hand_empty(self.computer_hand):
+        try:
+            if self.handle_hand_empty(self.computer_hand):
+                self.player_turn()
+            else:
+                self.computer_turn()
+        except GameOver:
             return
-        self.computer_turn()
 
     def handle_player_does_not_have_card(self, rank: str) -> None:
         print(
@@ -239,9 +260,13 @@ class GameEngine:
             self.handle_book_in_hand(
                 self.computer_hand, after_draw=True, drawn_card=drawn
             )
-            if not self.handle_hand_empty(self.computer_hand):
+            try:
+                if self.handle_hand_empty(self.computer_hand):
+                    self.player_turn()
+                else:
+                    self.computer_turn()
+            except GameOver:
                 return
-            self.computer_turn()
         else:
             self.handle_book_in_hand(self.computer_hand)
             self.player_turn()
@@ -294,16 +319,16 @@ class GameEngine:
     def handle_hand_empty(self, hand: Hand) -> bool:
         """Handles a hand being empty
         Returns:
-            bool: True if game can continue, False if not
+            bool: True if hand was empty, False if it wasn't
         """
         if not self.hand_empty(hand):
-            return True
+            return False
 
         drawn = hand.draw(self.deck)
         if drawn is None:
             # Game is over
             self.handle_deck_empty(hand=hand, hand_empty=True)
-            return False
+            raise GameOver(f"{hand.owner}'s hand and deck are both empty")
 
         article = Card.get_article_from_rank(drawn.rank)
 
