@@ -98,8 +98,6 @@ class Deck:
             view_only (bool): If True, the card will not be removed
         Returns:
             Card | None: The card given, or None if not found
-
-
         """
         matches = _see_cards_of_rank(self.cards, rank)
         if not matches:
@@ -154,13 +152,16 @@ class Hand:
         if drawn_card is None:
             return None
         self.cards.append(drawn_card)
+        self.sort()
         return drawn_card
 
     def deal(self, count: int, deck: Deck) -> None:
         self.cards.extend(deck.deal(count))
+        self.sort()
 
     def add(self, cards: list[Card]) -> None:
         self.cards.extend(cards)
+        self.sort()
 
     def get_cards_of_rank(self, rank: str, view_only: bool = False) -> list[Card]:
         matches = _see_cards_of_rank(self.cards, rank)
