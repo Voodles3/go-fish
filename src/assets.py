@@ -29,7 +29,7 @@ class CardSuit(Enum):
 type Book = tuple[Card, Card, Card, Card]
 
 
-def _see_cards_of_rank(cards: list[Card], rank: str) -> list[Card]:
+def _see_cards_of_rank(cards: list["Card"], rank: str) -> list["Card"]:
     rank = rank.strip().upper()
     if not Card.is_valid_rank(rank):
         raise ValueError(f"Invalid card rank: {rank}")

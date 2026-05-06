@@ -76,14 +76,17 @@ def test_player_turn_checks_books_then_displays_status(
     monkeypatch.setattr(
         engine, "handle_book_in_hand", lambda hand: calls.append("books")
     )
-    monkeypatch.setattr(
-        engine, "handle_hand_empty", lambda hand: calls.append("empty") or True
-    )
+
+    def fake_handle_hand_empty(hand: Hand) -> bool:
+        calls.append(hand.owner)
+        return False
+
+    monkeypatch.setattr(engine, "handle_hand_empty", fake_handle_hand_empty)
     monkeypatch.setattr(engine, "display_status", lambda: calls.append("status"))
 
     engine.player_turn()
 
-    assert calls == ["books", "empty", "status"]
+    assert calls == ["books", "Player", "status"]
 
 
 def test_computer_turn_checks_books_and_empty_hand_then_asks(
@@ -93,14 +96,17 @@ def test_computer_turn_checks_books_and_empty_hand_then_asks(
     monkeypatch.setattr(
         engine, "handle_book_in_hand", lambda hand: calls.append("books")
     )
-    monkeypatch.setattr(
-        engine, "handle_hand_empty", lambda hand: calls.append("empty") or True
-    )
+
+    def fake_handle_hand_empty(hand: Hand) -> bool:
+        calls.append(hand.owner)
+        return False
+
+    monkeypatch.setattr(engine, "handle_hand_empty", fake_handle_hand_empty)
     monkeypatch.setattr(engine, "computer_ask_for_card", lambda: calls.append("ask"))
 
     engine.computer_turn()
 
-    assert calls == ["books", "empty", "ask"]
+    assert calls == ["books", "Computer", "ask"]
 
 
 def test_card_rank_owned_normalizes_rank(engine: GameEngine) -> None:
@@ -184,7 +190,7 @@ def test_player_has_book_in_hand_rejects_multiple_books(
         active_engine.has_book_in_hand(active_engine.player_hand)
 
 
-def test_handle_player_hand_empty_draws_only_when_hand_is_empty(
+def test_handle_player_hand_empty_returns_whether_it_drew_a_card(
     active_engine: GameEngine,
 ) -> None:
     ace = make_card("A")
@@ -192,7 +198,7 @@ def test_handle_player_hand_empty_draws_only_when_hand_is_empty(
     active_engine.player_hand = Hand("Player", [ace])
     set_deck(active_engine, [king])
 
-    assert active_engine.handle_hand_empty(active_engine.player_hand) is True
+    assert active_engine.handle_hand_empty(active_engine.player_hand) is False
     assert active_engine.player_hand.cards == [ace]
     assert active_engine.deck.cards == [king]
 
@@ -203,18 +209,21 @@ def test_handle_player_hand_empty_draws_only_when_hand_is_empty(
     assert active_engine.deck.cards == []
 
 
-def test_player_turn_makes_book_then_refills_empty_hand(
+def test_player_turn_makes_book_refills_empty_player_hand_then_allows_play(
     active_engine: GameEngine,
 ) -> None:
     book = make_book("9")
     replacement = make_card("K")
+    blocker = make_card("2")
     active_engine.player_hand = Hand("Player", [*book])
+    active_engine.computer_hand = Hand("Computer", [blocker])
     set_deck(active_engine, [replacement])
 
     active_engine.player_turn()
 
     assert active_engine.player_hand.book_pile.books == [book]
     assert active_engine.player_hand.cards == [replacement]
+    assert active_engine.computer_hand.cards == [blocker]
     assert active_engine.deck.cards == []
 
 

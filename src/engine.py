@@ -80,7 +80,7 @@ class GameEngine:
         print(PLAYER_TURN_MSG)
         self.handle_book_in_hand(self.player_hand)
         try:
-            self.handle_hand_empty(self.computer_hand)
+            self.handle_hand_empty(self.player_hand)
         except GameOver:
             return
         self.display_status()
@@ -187,6 +187,10 @@ class GameEngine:
                 return
         else:
             self.handle_book_in_hand(self.player_hand)
+            try:
+                self.handle_hand_empty(self.player_hand)
+            except GameOver:
+                return
             self.computer_turn()
 
     def computer_ask_for_card(self) -> None:
@@ -269,6 +273,10 @@ class GameEngine:
                 return
         else:
             self.handle_book_in_hand(self.computer_hand)
+            try:
+                self.handle_hand_empty(self.computer_hand)
+            except GameOver:
+                return
             self.player_turn()
 
     def handle_book_in_hand(

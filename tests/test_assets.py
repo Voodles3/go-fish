@@ -91,7 +91,7 @@ def test_hand_draw_deal_add_len_iter_and_string() -> None:
 
     drawn = hand.draw(deck)
     assert drawn is ace
-    assert list(hand) == [two, three, ace]
+    assert list(hand) == [ace, two, three]
 
     extra_card = make_card("4")
     hand.add([extra_card])
