@@ -13,7 +13,6 @@ from src.command import (
     handle_remove,
     handle_restart,
     handle_see,
-    handle_sort,
     handle_status,
 )
 from src.engine import GameEngine, GameState
@@ -64,7 +63,6 @@ def test_command_registry_contains_expected_public_commands() -> None:
         "help",
         "ask",
         "status",
-        "sort",
         "see",
         "draw",
         "give",
@@ -114,15 +112,18 @@ def test_simple_command_handlers_dispatch_to_engine(
     calls: list[str] = []
     monkeypatch.setattr(engine, "restart", lambda: calls.append("restart"))
     monkeypatch.setattr(engine, "player_ask_for_card", lambda rank: calls.append(rank))
-    monkeypatch.setattr(engine, "display_status", lambda: calls.append("status"))
-    monkeypatch.setattr(engine, "sort_hand", lambda: calls.append("sort"))
+
+    def fake_display_status(status_engine: GameEngine) -> None:
+        assert status_engine is engine
+        calls.append("status")
+
+    monkeypatch.setattr(engine.display, "display_status_msg", fake_display_status)
 
     handle_restart(engine, [])
     handle_ask(engine, ["A"])
     handle_status(engine, [])
-    handle_sort(engine, [])
 
-    assert calls == ["restart", "A", "status", "sort"]
+    assert calls == ["restart", "A", "status"]
 
 
 def test_handle_draw_draws_into_player_hand(

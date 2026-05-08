@@ -83,7 +83,7 @@ def handle_ask(engine: GameEngine, args: list[str]) -> None:
 
 
 def handle_status(engine: GameEngine, args: list[str]) -> None:
-    engine.display_status()
+    engine.display.display_status_msg(engine)
 
 
 def handle_see(engine: GameEngine, args: list[str]) -> None:

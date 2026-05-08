@@ -29,13 +29,10 @@ class CardSuit(Enum):
 type Book = tuple[Card, Card, Card, Card]
 
 
-def _see_cards_of_rank(cards: list["Card"], rank: str) -> list["Card"]:
-    rank = rank.strip().upper()
-    if not Card.is_valid_rank(rank):
-        raise ValueError(f"Invalid card rank: {rank}")
+def _see_cards_of_rank(cards: list["Card"], rank: CardRank) -> list["Card"]:
     matches = []
     for card in cards:
-        if card.rank.value == rank:
+        if card.rank.value == rank.value:
             matches.append(card)
     return matches
 
@@ -91,7 +88,7 @@ class Deck:
         self.cards = self.cards[: length - count]
         return cards
 
-    def remove_by_rank(self, rank: str, view_only: bool = False) -> Card | None:
+    def remove_by_rank(self, rank: CardRank, view_only: bool = False) -> Card | None:
         """Remove and return the first card of specified rank
         Parameters:
             rank (str): The rank to give
@@ -163,14 +160,14 @@ class Hand:
         self.cards.extend(cards)
         self.sort()
 
-    def get_cards_of_rank(self, rank: str, view_only: bool = False) -> list[Card]:
+    def get_cards_of_rank(self, rank: CardRank, view_only: bool = False) -> list[Card]:
         matches = _see_cards_of_rank(self.cards, rank)
         if not view_only:
             for card in matches:
                 self.cards.remove(card)
         return matches
 
-    def remove_card_by_rank(self, rank: str) -> Card | None:
+    def remove_card_by_rank(self, rank: CardRank) -> Card | None:
         matches = _see_cards_of_rank(self.cards, rank)
         if not matches:
             return None
@@ -184,7 +181,7 @@ class Hand:
         # Constructing the tuple by referencing each index of the cards list would be messy
         # Therefore, I ignore the return value type in this method to keep mypy happy
         out = []
-        for rank in [rank.value for rank in CardRank]:
+        for rank in CardRank:
             cards = self.get_cards_of_rank(rank, view_only=True)
             if len(cards) == 4:
                 out.append(tuple(cards))

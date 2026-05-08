@@ -51,12 +51,14 @@ class FakeEngine(SimpleNamespace):
         super().__init__()
         self.game_state = game_state
         self.config = GameConfig(dev_mode=dev_mode)
+        self.display = SimpleNamespace(display_status_msg=self.display_status)
         self.calls: list[str] = []
 
     def start_game(self) -> None:
         self.calls.append("start_game")
 
-    def display_status(self) -> None:
+    def display_status(self, engine: GameEngine) -> None:
+        assert engine is self
         self.calls.append("display_status")
 
     def see_deck(self) -> None:

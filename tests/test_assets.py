@@ -64,17 +64,19 @@ def test_deck_deal_removes_requested_cards_from_top() -> None:
         deck.deal(2)
 
 
-def test_deck_remove_by_rank_removes_or_views_last_matching_card() -> None:
+def test_deck_remove_by_rank_removes_or_views_last_matching_card_until_none() -> None:
     ace_clubs = make_card("A")
     two = make_card("2")
     ace_spades = make_card("A", CardSuit.SPADES)
     deck = Deck([ace_clubs, two, ace_spades])
 
-    assert deck.remove_by_rank(" a ", view_only=True) is ace_spades
+    assert deck.remove_by_rank(CardRank("A"), view_only=True) is ace_spades
     assert deck.cards == [ace_clubs, two, ace_spades]
-    assert deck.remove_by_rank("A") is ace_spades
+    assert deck.remove_by_rank(CardRank("A")) is ace_spades
     assert deck.cards == [ace_clubs, two]
-    assert deck.remove_by_rank("K") is None
+    assert deck.remove_by_rank(CardRank("A")) is ace_clubs
+    assert deck.cards == [two]
+    assert deck.remove_by_rank(CardRank("A")) is None
 
 
 def test_hand_draw_deal_add_len_iter_and_string() -> None:
@@ -102,7 +104,7 @@ def test_hand_get_cards_of_rank_can_view_without_mutating() -> None:
     cards = [make_card("A"), make_card("2"), make_card("A", CardSuit.HEARTS)]
     hand = Hand("Player", cards.copy())
 
-    matches = hand.get_cards_of_rank(" a ", view_only=True)
+    matches = hand.get_cards_of_rank(CardRank("A"), view_only=True)
 
     assert matches == [cards[0], cards[2]]
     assert hand.cards == cards
@@ -117,17 +119,15 @@ def test_hand_get_cards_of_rank_removes_all_matching_cards() -> None:
     ]
     hand = Hand("Player", cards.copy())
 
-    matches = hand.get_cards_of_rank("a")
+    matches = hand.get_cards_of_rank(CardRank("A"))
 
     assert matches == [cards[0], cards[1], cards[3]]
     assert hand.cards == [cards[2]]
 
 
-def test_hand_get_cards_of_rank_rejects_invalid_rank() -> None:
-    hand = Hand("Player", [make_card("A")])
-
-    with pytest.raises(ValueError, match="Invalid card rank: JOKER"):
-        hand.get_cards_of_rank(" joker ")
+def test_card_rank_rejects_invalid_value() -> None:
+    with pytest.raises(ValueError, match="'blong' is not a valid CardRank"):
+        CardRank("blong")
 
 
 def test_hand_remove_card_by_rank_removes_last_match_or_returns_none() -> None:
@@ -136,9 +136,9 @@ def test_hand_remove_card_by_rank_removes_last_match_or_returns_none() -> None:
     ace_spades = make_card("A", CardSuit.SPADES)
     hand = Hand("Player", [ace_clubs, two, ace_spades])
 
-    assert hand.remove_card_by_rank("a") is ace_spades
+    assert hand.remove_card_by_rank(CardRank("A")) is ace_spades
     assert hand.cards == [ace_clubs, two]
-    assert hand.remove_card_by_rank("K") is None
+    assert hand.remove_card_by_rank(CardRank("K")) is None
     assert hand.cards == [ace_clubs, two]
 
 

@@ -1,6 +1,6 @@
 import pytest
 
-from src.assets import CardSuit, Deck, Hand
+from src.assets import CardRank, CardSuit, Deck, Hand
 from src.engine import GameEngine, GameState
 from src.prompts import WELCOME_MSG
 
@@ -82,7 +82,12 @@ def test_player_turn_checks_books_then_displays_status(
         return False
 
     monkeypatch.setattr(engine, "handle_hand_empty", fake_handle_hand_empty)
-    monkeypatch.setattr(engine, "display_status", lambda: calls.append("status"))
+
+    def fake_display_status(status_engine: GameEngine) -> None:
+        assert status_engine is engine
+        calls.append("status")
+
+    monkeypatch.setattr(engine.display, "display_status_msg", fake_display_status)
 
     engine.player_turn()
 
@@ -107,13 +112,6 @@ def test_computer_turn_checks_books_and_empty_hand_then_asks(
     engine.computer_turn()
 
     assert calls == ["books", "Computer", "ask"]
-
-
-def test_card_rank_owned_normalizes_rank(engine: GameEngine) -> None:
-    hand = Hand("Player", [make_card("A")])
-
-    assert engine.card_rank_owned(hand, " a ")
-    assert not engine.card_rank_owned(hand, "K")
 
 
 def test_sort_hand_sorts_player_cards_and_prints_status(
@@ -329,7 +327,10 @@ def test_player_ask_for_card_takes_all_matching_cards_from_computer(
     active_engine.player_ask_for_card("6")
 
     assert len(active_engine.computer_hand) == 0
-    assert len(active_engine.player_hand.get_cards_of_rank("6", view_only=True)) == 3
+    assert (
+        len(active_engine.player_hand.get_cards_of_rank(CardRank("6"), view_only=True))
+        == 3
+    )
     assert player_turn_calls == 1
     output = capsys.readouterr().out
     assert "got any sixes" in output
@@ -446,7 +447,7 @@ def test_display_status_uses_singular_and_plural_words(
     active_engine.player_hand.book_pile.add_book(make_book("2"))
     active_engine.computer_hand = Hand("Computer", [make_card("3"), make_card("4")])
 
-    active_engine.display_status()
+    active_engine.display.display_status_msg(active_engine)
 
     output = capsys.readouterr().out
     assert "- You have 1 card:" in output

@@ -20,20 +20,16 @@ It's your turn."""
 
 
 NEW_GAME_MSG = """The cards have been shuffled!
+You and {computer_name} have been dealt {cards} cards each.
+{starting_player} will go first!
 """
+
 
 PLAYER_TURN_MSG = """You're up!
 """
 
 COMPUTER_TURN_MSG = """{computer_name} is up!
 """
-
-
-COMPUTER_GIVES_CARDS_MSG = """{computer_name}:
-  Yeah... Here you go."""
-
-PLAYER_GIVES_CARDS_MSG = """You:
-  Yeah... Here you go."""
 
 COMPUTER_GOT_CARDS_MSG = """{computer_name} got {n} {card_name}{card_plural} from you and gets to go again!
 """
@@ -52,13 +48,24 @@ COMPUTER_HAS_BOOK_MSG = """{heading}
 - {computer_name} now has a total of {num_books} {book_word}!
 """
 
+PLAYER_ASK_FOR_CARD_MSG = """You:
+  Hey {computer_name}, got any {card_name}{card_plural}?"""
+
+COMPUTER_ASK_FOR_CARD_MSG = """{computer_name}:
+  Hey, you got any {card_name}{card_plural}?"""
+
+
+GIVE_CARDS_MSG = """{opponent}:
+  Yeah... Here you go."""
+
+
 GO_FISH_MSG = """{opponent}:
   Nope! Go fish!
 {player}:
   Aw man...
 """
 
-DRAW_CARD_MSG = """You drew {article} {card}
+PLAYER_DRAW_CARD_MSG = """You drew {article} {card}
 """
 COMPUTER_DRAW_CARD_MSG = """{computer_name} drew a card
 """
