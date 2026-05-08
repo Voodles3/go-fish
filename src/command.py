@@ -86,10 +86,6 @@ def handle_status(engine: GameEngine, args: list[str]) -> None:
     engine.display_status()
 
 
-def handle_sort(engine: GameEngine, args: list[str]) -> None:
-    engine.sort_hand()
-
-
 def handle_see(engine: GameEngine, args: list[str]) -> None:
     if args[0] == "hand":
         engine.see_computer_hand()
@@ -161,12 +157,6 @@ COMMANDS: dict[str, Command] = {
         handler=handle_status,
         allowed_states={GameState.PLAYER_TURN},
         description="Display the status of the turn and see your cards",
-    ),
-    "sort": Command(
-        name="sort",
-        handler=handle_sort,
-        allowed_states={GameState.PLAYER_TURN},
-        description="Sort your cards by rank from lowest to highest",
     ),
     "see": Command(
         name="see",

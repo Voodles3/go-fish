@@ -101,7 +101,6 @@ Game commands (only available while in a game):
 - `ask <rank>`: ask opponent for a card of a specific rank
     e.g. `7`, `10`, `a`, `j`
 - `status`: display the status of the turn and see your cards
-- `sort`: sort your cards by rank from lowest to highest
 """
 
 UNKNOWN_COMMAND_MSG = """Unknown command: '{command}'
